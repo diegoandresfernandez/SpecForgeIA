@@ -1,0 +1,9 @@
+{
+  "chat.tools.terminal.autoApprove": {
+    "npx tsc": true,
+    "/^node -v && npm -v$/": {
+      "approve": true,
+      "matchCommandLine": true
+    }
+  }
+}
