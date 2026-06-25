@@ -1,7 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { Suspense } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getMessages } from "@/lib/i18n/messages";
 import {
@@ -10,6 +10,18 @@ import {
   type AppLocale,
 } from "@/lib/i18n/config";
 import LanguageSelector from "@/components/i18n/LanguageSelector";
+import ThemeToggle from "@/components/ThemeToggle";
+
+function Wordmark() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <div className="flex h-[30px] w-[30px] items-center justify-center rounded-[8px] bg-[var(--ink)]">
+        <span className="font-serif italic text-[var(--bg)] text-lg leading-none">S</span>
+      </div>
+      <span className="text-[17px] font-semibold text-[var(--ink)]">AI Spec Forge</span>
+    </div>
+  );
+}
 
 export default async function HomePage() {
   const cookieStore = await cookies();
@@ -17,80 +29,136 @@ export default async function HomePage() {
     cookieStore.get(LOCALE_COOKIE_NAME)?.value,
   ) as AppLocale;
   const t = getMessages(locale);
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (user) {
-    redirect("/generator");
-  }
+  if (user) redirect("/generator");
 
   const benefits = [
-    {
-      icon: "⚡",
-      title: t.landing.benefit1Title,
-      description: t.landing.benefit1Desc,
-    },
-    {
-      icon: "🏗️",
-      title: t.landing.benefit2Title,
-      description: t.landing.benefit2Desc,
-    },
-    {
-      icon: "🔒",
-      title: t.landing.benefit3Title,
-      description: t.landing.benefit3Desc,
-    },
+    { number: "1", title: t.landing.benefit1Title, description: t.landing.benefit1Desc },
+    { number: "2", title: t.landing.benefit2Title, description: t.landing.benefit2Desc },
+    { number: "3", title: t.landing.benefit3Title, description: t.landing.benefit3Desc },
+  ];
+
+  const previewSections = [
+    { idx: "01", label: locale === "es" ? "VISIÓN" : "VISION" },
+    { idx: "02", label: locale === "es" ? "USUARIOS" : "USERS" },
+    { idx: "03", label: locale === "es" ? "FUNCIONALIDADES" : "FEATURES" },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4">
-      <div className="absolute right-4 top-4 z-10">
-        <Suspense>
-          <LanguageSelector />
-        </Suspense>
-      </div>
+    <div className="min-h-screen bg-[var(--bg)] flex flex-col">
+      <header className="border-b border-[var(--border)]">
+        <nav className="mx-auto flex max-w-[1280px] items-center justify-between px-12 py-[22px]">
+          <Wordmark />
+          <div className="flex items-center gap-3">
+            <Suspense>
+              <LanguageSelector />
+            </Suspense>
+            <ThemeToggle />
+            <Link
+              href="/sign-in"
+              className="text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink)] transition-colors px-2"
+            >
+              {t.landing.ctaSignIn}
+            </Link>
+            <Link
+              href="/sign-up"
+              className="rounded-[10px] bg-[var(--ink-btn)] px-4 py-2 text-sm font-semibold text-[var(--ink-btn-ink)] hover:opacity-90 transition-opacity"
+            >
+              {t.landing.ctaSignUp}
+            </Link>
+          </div>
+        </nav>
+      </header>
 
-      <div className="mx-auto max-w-2xl w-full text-center">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white px-4 py-1.5 text-sm font-medium text-indigo-700 shadow-sm">
-          <span className="h-2 w-2 rounded-full bg-indigo-500" />
-          {t.landing.badge}
+      <section className="mx-auto w-full max-w-[1280px] px-12 py-[72px]">
+        <div className="grid grid-cols-2 gap-[60px] items-center">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] px-3 py-1.5 mb-6">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
+                {t.landing.badge}
+              </span>
+            </div>
+
+            <h1 className="font-serif text-[56px] leading-[1.04] tracking-[-0.015em] text-[var(--ink)] mb-5">
+              {t.landing.h1Before}{" "}
+              <em className="italic text-[var(--accent)]">{t.landing.h1Accent}</em>
+              {t.landing.h1After ? <> {t.landing.h1After}</> : null}
+            </h1>
+
+            <p className="text-[18px] leading-[1.6] text-[var(--ink-2)] max-w-[440px] mb-8">
+              {t.landing.subtitle}
+            </p>
+
+            <div className="flex items-center gap-3 mb-5">
+              <Link
+                href="/sign-up"
+                className="rounded-[10px] bg-[var(--accent)] px-6 py-3 text-base font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-2)] transition-colors"
+                style={{ boxShadow: "0 4px 12px rgba(176,84,46,.25)" }}
+              >
+                {t.landing.ctaSignUp}
+              </Link>
+              <Link
+                href="/sign-in"
+                className="rounded-[10px] border border-[var(--border-2)] px-6 py-3 text-base font-semibold text-[var(--ink)] hover:bg-[var(--surface)] transition-colors"
+              >
+                {t.landing.ctaSignIn}
+              </Link>
+            </div>
+
+            <p className="font-mono text-[13px] text-[var(--ink-3)]">{t.landing.ctaHint}</p>
+          </div>
+
+          <div
+            className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6"
+            style={{ boxShadow: "var(--shadow-md)" }}
+          >
+            <div className="flex items-center gap-2 pb-4 mb-4 border-b border-[var(--border)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+              <span className="text-sm font-medium text-[var(--ink)]">{t.output.title}</span>
+              <span className="ml-auto font-mono text-[11px] bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] px-2 py-0.5 rounded-full">.md</span>
+            </div>
+            <div className="flex flex-col gap-4">
+              {previewSections.map((row) => (
+                <div key={row.idx} className="flex items-center gap-3">
+                  <span className="font-mono text-[11px] text-[var(--accent)] w-6 flex-shrink-0">{row.idx}</span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-3)] w-28 flex-shrink-0">{row.label}</span>
+                  <div className="flex-1 h-2.5 rounded-full bg-[var(--surface-2)]" />
+                </div>
+              ))}
+              <div className="flex items-center gap-3 pl-9">
+                <div className="w-3/4 h-2.5 rounded-full bg-[var(--surface-2)]" />
+              </div>
+              <div className="flex items-center gap-3 pl-9">
+                <div className="w-1/2 h-2.5 rounded-full bg-[var(--surface-2)]" />
+              </div>
+            </div>
+          </div>
         </div>
+      </section>
 
-        <h1 className="mb-4 text-5xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
-          {t.landing.title}
-        </h1>
-        <p className="mb-12 text-xl text-gray-500">{t.landing.subtitle}</p>
-
-        <div className="mb-12 grid gap-4 sm:grid-cols-3">
+      <section className="mx-auto w-full max-w-[1280px] px-12 pb-[80px]">
+        <div className="grid grid-cols-3 gap-5">
           {benefits.map((b) => (
             <div
               key={b.title}
-              className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm text-left"
+              className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6"
+              style={{ boxShadow: "var(--shadow-sm)" }}
             >
-              <div className="mb-3 text-2xl">{b.icon}</div>
-              <h3 className="mb-1 font-semibold text-gray-900">{b.title}</h3>
-              <p className="text-sm text-gray-500">{b.description}</p>
+              <span className="font-serif italic text-[var(--accent)] text-[42px] leading-none block mb-4">
+                {b.number}
+              </span>
+              <h3 className="text-[17px] font-semibold text-[var(--ink)] mb-1.5">{b.title}</h3>
+              <p className="text-[14px] text-[var(--ink-2)] leading-[1.5]">{b.description}</p>
             </div>
           ))}
         </div>
-
-        <div className="flex gap-4 justify-center">
-          <Link
-            href="/sign-in"
-            className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition"
-          >
-            {t.landing.ctaSignIn}
-          </Link>
-          <Link
-            href="/sign-up"
-            className="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-8 py-3 text-base font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition"
-          >
-            {t.landing.ctaSignUp}
-          </Link>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

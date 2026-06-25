@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  :root{
+    --bg:#FAF6EF; --surface:#FFFFFF; --surface-2:#F6EFE3; --surface-3:#FBF7F0;
+    --ink:#2B2620; --ink-2:#6B6253; --ink-3:#A89B83;
+    --border:#ECE3D3; --border-2:#E1D6C3;
+    --accent:#B0542E; --accent-2:#98461F; --accent-ink:#FAF6EF;
+    --accent-soft:#F4E7DC; --accent-border:#EAD3C2;
+    --ink-btn:#2B2620; --ink-btn-ink:#FAF6EF;
+    --good:#4F7A52; --good-soft:#E9F0E6; --bad:#B0432E; --bad-soft:#F6E5E0;
+    --shadow-sm:0 1px 2px rgba(43,38,32,.06);
+    --shadow-md:0 1px 3px rgba(43,38,32,.08),0 10px 30px rgba(43,38,32,.06);
+    --shadow-lg:0 24px 60px rgba(43,38,32,.12);
+    --serif:'Newsreader',Georgia,serif; --sans:'Hanken Grotesk',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  [data-theme="dark"]{
+    --bg:#1F1B16; --surface:#2A241E; --surface-2:#241F19; --surface-3:#2E2820;
+    --ink:#F2EADD; --ink-2:#B7AB97; --ink-3:#867A68;
+    --border:#3A322A; --border-2:#483F34;
+    --accent:#DB8E5F; --accent-2:#E7A074; --accent-ink:#211A13;
+    --accent-soft:#33271E; --accent-border:#4A3A2C;
+    --ink-btn:#F2EADD; --ink-btn-ink:#211A13;
+    --good:#8FB286; --good-soft:#272E22; --bad:#D98A6E; --bad-soft:#33231C;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 1px 3px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.3);
+    --shadow-lg:0 24px 60px rgba(0,0,0,.45);
+  }
+  body{margin:0;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</helmet>
+
+<div data-theme="{{ theme }}" style="min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--sans);transition:background .3s ease,color .3s ease;padding-bottom:80px;">
+
+  <!-- ================= LANDING ================= -->
+  <sc-if value="{{ isLanding }}" hint-placeholder-val="{{ true }}">
+  <div class="screen">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 48px;border-bottom:1px solid var(--border);max-width:1280px;margin:0 auto;">
+      <div style="display:flex;align-items:center;gap:11px;">
+        <div style="width:30px;height:30px;border-radius:8px;background:var(--ink);display:flex;align-items:center;justify-content:center;color:var(--bg);font-family:var(--serif);font-size:18px;font-style:italic;">S</div>
+        <span style="font-size:17px;font-weight:600;letter-spacing:-.01em;">Spec Builder</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div style="display:flex;border:1px solid var(--border-2);border-radius:99px;padding:3px;background:var(--surface);">
+          <span style="font-size:12px;font-weight:600;padding:4px 11px;border-radius:99px;background:var(--ink);color:var(--bg);">ES</span>
+          <span style="font-size:12px;font-weight:600;padding:4px 11px;color:var(--ink-3);">EN</span>
+        </div>
+        <button onClick="{{ toggleTheme }}" style="width:34px;height:34px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);color:var(--ink-2);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;">{{ themeIcon }}</button>
+        <button onClick="{{ goSignIn }}" style="font-size:15px;font-weight:500;color:var(--ink-2);background:none;border:none;cursor:pointer;">Iniciar sesión</button>
+        <button onClick="{{ goSignUp }}" style="font-size:15px;font-weight:600;color:var(--ink-btn-ink);background:var(--ink-btn);border:none;padding:9px 18px;border-radius:10px;cursor:pointer;">Crear cuenta</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;padding:72px 48px 60px;align-items:center;max-width:1280px;margin:0 auto;">
+      <div>
+        <div style="display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);padding:6px 13px;border-radius:99px;margin-bottom:28px;">
+          <span style="width:6px;height:6px;border-radius:99px;background:var(--accent);"></span>IMPULSADO POR CLAUDE
+        </div>
+        <h1 style="font-family:var(--serif);font-weight:400;font-size:56px;line-height:1.04;letter-spacing:-.015em;margin:0 0 22px;">De una idea suelta a una <span style="font-style:italic;color:var(--accent);">especificación</span> que tu equipo puede construir.</h1>
+        <p style="font-size:18px;line-height:1.55;color:var(--ink-2);margin:0 0 34px;max-width:440px;">Describe tu producto en una frase. Recibe una spec técnica de seis secciones, lista para pasar a desarrollo.</p>
+        <div style="display:flex;gap:14px;align-items:center;">
+          <button onClick="{{ goSignUp }}" style="font-size:16px;font-weight:600;color:var(--accent-ink);background:var(--accent);border:none;padding:13px 26px;border-radius:11px;cursor:pointer;box-shadow:0 6px 18px rgba(176,84,46,.22);">Crear cuenta gratis</button>
+          <button onClick="{{ goSignIn }}" style="font-size:16px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--border-2);padding:13px 22px;border-radius:11px;cursor:pointer;">Iniciar sesión</button>
+        </div>
+        <p style="font-family:var(--mono);font-size:12px;color:var(--ink-3);margin:24px 0 0;letter-spacing:.02em;">Sin tarjeta · Specs ilimitadas · Exporta a .md y .pdf</p>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);overflow:hidden;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:8px;"><span style="width:9px;height:9px;border-radius:99px;background:var(--accent-border);"></span><span style="font-size:14px;font-weight:600;">Especificación técnica</span></div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--accent-soft);padding:4px 9px;border-radius:6px;">.md</span>
+        </div>
+        <div style="padding:8px 20px 18px;">
+          <div style="padding:15px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px;"><span style="font-family:var(--mono);font-size:10px;color:var(--accent);">01</span><span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-2);">VISIÓN</span></div>
+            <div style="height:8px;border-radius:99px;background:var(--surface-2);width:100%;margin-bottom:7px;"></div>
+            <div style="height:8px;border-radius:99px;background:var(--surface-2);width:72%;"></div>
+          </div>
+          <div style="padding:15px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px;"><span style="font-family:var(--mono);font-size:10px;color:var(--accent);">02</span><span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-2);">USUARIOS</span></div>
+            <div style="height:8px;border-radius:99px;background:var(--surface-2);width:88%;"></div>
+          </div>
+          <div style="padding:15px 0;">
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:11px;"><span style="font-family:var(--mono);font-size:10px;color:var(--accent);">03</span><span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-2);">FUNCIONALIDADES</span></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;"><span style="width:6px;height:6px;border-radius:99px;background:var(--accent);flex:none;"></span><div style="height:8px;border-radius:99px;background:var(--surface-2);width:80%;"></div></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;"><span style="width:6px;height:6px;border-radius:99px;background:var(--accent);flex:none;"></span><div style="height:8px;border-radius:99px;background:var(--surface-2);width:66%;"></div></div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="width:6px;height:6px;border-radius:99px;background:var(--accent-border);flex:none;"></span><div style="height:8px;border-radius:99px;background:var(--surface-2);width:74%;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:8px 48px 80px;max-width:1280px;margin:0 auto;">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:26px;">
+        <div style="font-family:var(--serif);font-style:italic;font-size:24px;color:var(--accent);margin-bottom:14px;">01</div>
+        <div style="font-size:17px;font-weight:600;margin-bottom:7px;">Listo en minutos</div>
+        <div style="font-size:14px;line-height:1.5;color:var(--ink-2);">De idea a spec técnica completa sin horas de documentación.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:26px;">
+        <div style="font-family:var(--serif);font-style:italic;font-size:24px;color:var(--accent);margin-bottom:14px;">02</div>
+        <div style="font-size:17px;font-weight:600;margin-bottom:7px;">Estructura lista para devs</div>
+        <div style="font-size:14px;line-height:1.5;color:var(--ink-2);">Funcionalidades, arquitectura, criterios de aceptación y flujos.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:26px;">
+        <div style="font-family:var(--serif);font-style:italic;font-size:24px;color:var(--accent);margin-bottom:14px;">03</div>
+        <div style="font-size:17px;font-weight:600;margin-bottom:7px;">Historial privado</div>
+        <div style="font-size:14px;line-height:1.5;color:var(--ink-2);">Tus specs se guardan seguras y sincronizadas entre dispositivos.</div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ================= SIGN IN ================= -->
+  <sc-if value="{{ isSignIn }}">
+  <div class="screen" style="min-height:100vh;display:flex;flex-direction:column;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 48px;max-width:1280px;width:100%;margin:0 auto;">
+      <button onClick="{{ goLanding }}" style="display:flex;align-items:center;gap:11px;background:none;border:none;cursor:pointer;color:var(--ink);">
+        <div style="width:30px;height:30px;border-radius:8px;background:var(--ink);display:flex;align-items:center;justify-content:center;color:var(--bg);font-family:var(--serif);font-size:18px;font-style:italic;">S</div>
+        <span style="font-size:17px;font-weight:600;letter-spacing:-.01em;">Spec Builder</span>
+      </button>
+      <button onClick="{{ toggleTheme }}" style="width:34px;height:34px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);color:var(--ink-2);font-size:14px;cursor:pointer;">{{ themeIcon }}</button>
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;">
+      <div style="width:100%;max-width:432px;">
+        <div style="text-align:center;margin-bottom:30px;">
+          <h1 style="font-family:var(--serif);font-weight:400;font-size:38px;letter-spacing:-.01em;margin:0 0 8px;">Bienvenido de nuevo</h1>
+          <p style="font-size:15px;color:var(--ink-2);margin:0;">Entra para seguir creando especificaciones.</p>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:32px;box-shadow:var(--shadow-md);">
+          <label style="display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:7px;">Correo electrónico</label>
+          <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border-2);border-radius:11px;padding:12px 14px;background:var(--bg);margin-bottom:18px;">
+            <span style="color:var(--ink-3);font-size:15px;">✉</span>
+            <span style="font-size:15px;color:var(--ink-3);">Introduce tu correo</span>
+          </div>
+          <label style="display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:7px;">Contraseña</label>
+          <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--accent);border-radius:11px;padding:12px 14px;background:var(--bg);margin-bottom:24px;box-shadow:0 0 0 3px var(--accent-soft);">
+            <span style="color:var(--ink-3);font-size:15px;">⊙</span>
+            <span style="font-size:15px;color:var(--ink);letter-spacing:.2em;">••••••••</span>
+          </div>
+          <button onClick="{{ goGen }}" style="width:100%;font-size:16px;font-weight:600;color:var(--accent-ink);background:var(--accent);border:none;padding:14px;border-radius:11px;cursor:pointer;box-shadow:0 6px 18px rgba(176,84,46,.20);">Iniciar sesión</button>
+        </div>
+        <p style="text-align:center;font-size:14px;color:var(--ink-2);margin-top:22px;">¿No tienes cuenta? <button onClick="{{ goSignUp }}" style="background:none;border:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);">Crear cuenta</button></p>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ================= SIGN UP ================= -->
+  <sc-if value="{{ isSignUp }}">
+  <div class="screen" style="min-height:100vh;display:flex;flex-direction:column;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 48px;max-width:1280px;width:100%;margin:0 auto;">
+      <button onClick="{{ goLanding }}" style="display:flex;align-items:center;gap:11px;background:none;border:none;cursor:pointer;color:var(--ink);">
+        <div style="width:30px;height:30px;border-radius:8px;background:var(--ink);display:flex;align-items:center;justify-content:center;color:var(--bg);font-family:var(--serif);font-size:18px;font-style:italic;">S</div>
+        <span style="font-size:17px;font-weight:600;letter-spacing:-.01em;">Spec Builder</span>
+      </button>
+      <button onClick="{{ toggleTheme }}" style="width:34px;height:34px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);color:var(--ink-2);font-size:14px;cursor:pointer;">{{ themeIcon }}</button>
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;">
+      <div style="width:100%;max-width:432px;">
+        <div style="text-align:center;margin-bottom:30px;">
+          <div style="display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);padding:6px 13px;border-radius:99px;margin-bottom:18px;">GRATIS PARA SIEMPRE</div>
+          <h1 style="font-family:var(--serif);font-weight:400;font-size:38px;letter-spacing:-.01em;margin:0 0 8px;">Crea tu cuenta</h1>
+          <p style="font-size:15px;color:var(--ink-2);margin:0;">Empieza a generar specs en minutos.</p>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:32px;box-shadow:var(--shadow-md);">
+          <label style="display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:7px;">Correo electrónico</label>
+          <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border-2);border-radius:11px;padding:12px 14px;background:var(--bg);margin-bottom:18px;">
+            <span style="color:var(--ink-3);font-size:15px;">✉</span><span style="font-size:15px;color:var(--ink-3);">Introduce tu correo</span>
+          </div>
+          <label style="display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:7px;">Contraseña</label>
+          <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border-2);border-radius:11px;padding:12px 14px;background:var(--bg);margin-bottom:18px;">
+            <span style="color:var(--ink-3);font-size:15px;">⊙</span><span style="font-size:15px;color:var(--ink-3);">Mínimo 8 caracteres</span>
+          </div>
+          <label style="display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:7px;">Confirmar contraseña</label>
+          <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border-2);border-radius:11px;padding:12px 14px;background:var(--bg);margin-bottom:24px;">
+            <span style="color:var(--ink-3);font-size:15px;">⊙</span><span style="font-size:15px;color:var(--ink-3);">Repite tu contraseña</span>
+          </div>
+          <button onClick="{{ goGen }}" style="width:100%;font-size:16px;font-weight:600;color:var(--accent-ink);background:var(--accent);border:none;padding:14px;border-radius:11px;cursor:pointer;box-shadow:0 6px 18px rgba(176,84,46,.20);">Crear cuenta</button>
+        </div>
+        <p style="text-align:center;font-size:14px;color:var(--ink-2);margin-top:22px;">¿Ya tienes cuenta? <button onClick="{{ goSignIn }}" style="background:none;border:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);">Iniciar sesión</button></p>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ================= GENERATOR ================= -->
+  <sc-if value="{{ isGenerator }}">
+  <div class="screen">
+    <!-- nav -->
+    <div style="position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--border);background:var(--bg);">
+      <div style="display:flex;align-items:center;gap:11px;">
+        <div style="width:28px;height:28px;border-radius:8px;background:var(--ink);display:flex;align-items:center;justify-content:center;color:var(--bg);font-family:var(--serif);font-size:16px;font-style:italic;">S</div>
+        <span style="font-size:16px;font-weight:600;letter-spacing:-.01em;">Spec Builder</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="display:flex;border:1px solid var(--border-2);border-radius:99px;padding:3px;background:var(--surface);">
+          <span style="font-size:12px;font-weight:600;padding:4px 11px;border-radius:99px;background:var(--ink);color:var(--bg);">ES</span>
+          <span style="font-size:12px;font-weight:600;padding:4px 11px;color:var(--ink-3);">EN</span>
+        </div>
+        <button onClick="{{ toggleTheme }}" style="width:32px;height:32px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);color:var(--ink-2);font-size:13px;cursor:pointer;">{{ themeIcon }}</button>
+        <button onClick="{{ goLanding }}" style="font-size:14px;font-weight:500;color:var(--ink-2);background:var(--surface);border:1px solid var(--border-2);padding:7px 15px;border-radius:9px;cursor:pointer;">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:268px 1fr;min-height:calc(100vh - 60px);">
+      <!-- history sidebar -->
+      <aside style="border-right:1px solid var(--border);padding:24px 18px;background:var(--surface-2);">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px;margin-bottom:18px;">
+          <span style="font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink-3);">HISTORIAL</span>
+          <span style="font-size:14px;color:var(--ink-3);cursor:pointer;">⟨</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="padding:13px 14px;border-radius:11px;background:var(--surface);border:1px solid var(--accent-border);cursor:pointer;box-shadow:var(--shadow-sm);">
+            <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px;line-height:1.3;">Facturas para freelancers</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--accent);">justo ahora</div>
+          </div>
+          <div style="padding:13px 14px;border-radius:11px;cursor:pointer;border:1px solid transparent;">
+            <div style="font-size:14px;font-weight:500;color:var(--ink-2);margin-bottom:4px;line-height:1.3;">Marketplace de tutores</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--ink-3);">12m</div>
+          </div>
+          <div style="padding:13px 14px;border-radius:11px;cursor:pointer;border:1px solid transparent;">
+            <div style="font-size:14px;font-weight:500;color:var(--ink-2);margin-bottom:4px;line-height:1.3;">Panel de métricas SaaS</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--ink-3);">2h</div>
+          </div>
+          <div style="padding:13px 14px;border-radius:11px;cursor:pointer;border:1px solid transparent;">
+            <div style="font-size:14px;font-weight:500;color:var(--ink-2);margin-bottom:4px;line-height:1.3;">App de hábitos diarios</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--ink-3);">1d</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- main -->
+      <main style="overflow-y:auto;padding:48px 32px 64px;">
+        <div style="max-width:760px;margin:0 auto;">
+          <div style="text-align:center;margin-bottom:36px;">
+            <h1 style="font-family:var(--serif);font-weight:400;font-size:40px;letter-spacing:-.01em;margin:0 0 8px;">Describe tu idea</h1>
+            <p style="font-size:16px;color:var(--ink-2);margin:0;">Conviértela en una especificación técnica completa en minutos.</p>
+          </div>
+
+          <!-- form -->
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:var(--shadow-md);">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <label style="font-size:13px;font-weight:600;color:var(--ink-2);">Descripción del producto</label>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--accent);">142 / 2000</span>
+            </div>
+            <div style="border:1px solid var(--border-2);border-radius:12px;background:var(--bg);padding:16px;min-height:120px;font-size:15px;line-height:1.6;color:var(--ink);">Una app para freelancers que gestione facturas y pagos, con recordatorios automáticos a clientes morosos y un panel con ingresos del mes.</div>
+            <button onClick="{{ goGenResult }}" style="width:100%;margin-top:16px;font-size:16px;font-weight:600;color:var(--accent-ink);background:var(--accent);border:none;padding:14px;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 6px 18px rgba(176,84,46,.20);"><span style="font-family:var(--mono);">✦</span> Generar especificación</button>
+          </div>
+
+          <!-- empty hint -->
+          <sc-if value="{{ isGenEmpty }}">
+          <div style="text-align:center;margin-top:48px;">
+            <div style="font-family:var(--serif);font-style:italic;font-size:22px;color:var(--ink-3);margin-bottom:10px;">Tu especificación aparecerá aquí</div>
+            <p style="font-size:14px;color:var(--ink-3);max-width:380px;margin:0 auto;line-height:1.6;">Seis secciones: visión, usuarios, funcionalidades, flujos, arquitectura y requisitos.</p>
+          </div>
+          </sc-if>
+
+          <!-- result -->
+          <sc-if value="{{ isGenResult }}">
+          <div style="margin-top:40px;display:flex;flex-direction:column;gap:18px;">
+            <!-- output header -->
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--border);padding-bottom:18px;">
+              <h2 style="font-family:var(--serif);font-weight:400;font-size:26px;letter-spacing:-.01em;margin:0;">Especificación técnica</h2>
+              <div style="display:flex;gap:8px;">
+                <span style="font-size:13px;font-weight:600;color:var(--ink-2);background:var(--surface);border:1px solid var(--border-2);padding:7px 13px;border-radius:9px;">Copiar</span>
+                <span style="font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);padding:7px 13px;border-radius:9px;">.md</span>
+                <span style="font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);padding:7px 13px;border-radius:9px;">.pdf</span>
+                <span style="font-size:13px;font-weight:600;color:var(--ink-2);background:var(--surface);border:1px solid var(--border-2);padding:7px 13px;border-radius:9px;">Nueva spec</span>
+              </div>
+            </div>
+
+            <!-- 01 Visión (highlight) -->
+            <section style="background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:16px;padding:26px;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><span style="font-family:var(--mono);font-size:11px;color:var(--accent);">01</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--accent);">VISIÓN</span></div>
+              <p style="font-family:var(--serif);font-size:21px;line-height:1.45;color:var(--ink);margin:0;">Una herramienta de facturación que permite a freelancers crear, enviar y cobrar facturas en minutos, automatizando el seguimiento de pagos para que dediquen su tiempo a facturar, no a perseguir cobros.</p>
+            </section>
+
+            <!-- 02 Usuarios -->
+            <section style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;box-shadow:var(--shadow-sm);">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><span style="font-family:var(--mono);font-size:11px;color:var(--accent);">02</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-2);">USUARIOS OBJETIVO</span></div>
+              <p style="font-size:16px;line-height:1.6;color:var(--ink-2);margin:0;">Freelancers y autónomos —diseño, desarrollo, consultoría— que facturan a múltiples clientes al mes y hoy gestionan cobros con hojas de cálculo y correos manuales.</p>
+            </section>
+
+            <!-- 03 Funcionalidades -->
+            <section style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;box-shadow:var(--shadow-sm);">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><span style="font-family:var(--mono);font-size:11px;color:var(--accent);">03</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-2);">FUNCIONALIDADES</span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;">
+                <div>
+                  <p style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--accent);margin:0 0 12px;">CAPACIDADES DEL USUARIO</p>
+                  <div style="display:flex;flex-direction:column;gap:11px;">
+                    <div style="display:flex;gap:10px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="width:6px;height:6px;border-radius:99px;background:var(--accent);flex:none;margin-top:7px;"></span>Crear y personalizar facturas con su logo y datos fiscales.</div>
+                    <div style="display:flex;gap:10px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="width:6px;height:6px;border-radius:99px;background:var(--accent);flex:none;margin-top:7px;"></span>Enviar facturas por correo y compartir un enlace de pago.</div>
+                    <div style="display:flex;gap:10px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="width:6px;height:6px;border-radius:99px;background:var(--accent);flex:none;margin-top:7px;"></span>Ver un panel con ingresos del mes y facturas pendientes.</div>
+                  </div>
+                </div>
+                <div>
+                  <p style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-3);margin:0 0 12px;">COMPORTAMIENTOS DEL SISTEMA</p>
+                  <div style="display:flex;flex-direction:column;gap:11px;">
+                    <div style="display:flex;gap:10px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="width:6px;height:6px;border-radius:99px;background:var(--border-2);flex:none;margin-top:7px;"></span>Envía recordatorios automáticos a clientes con facturas vencidas.</div>
+                    <div style="display:flex;gap:10px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="width:6px;height:6px;border-radius:99px;background:var(--border-2);flex:none;margin-top:7px;"></span>Concilia los pagos recibidos con sus facturas correspondientes.</div>
+                    <div style="display:flex;gap:10px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="width:6px;height:6px;border-radius:99px;background:var(--border-2);flex:none;margin-top:7px;"></span>Genera reportes mensuales de ingresos exportables.</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 04 Flujos -->
+            <section style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;box-shadow:var(--shadow-sm);">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><span style="font-family:var(--mono);font-size:11px;color:var(--accent);">04</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-2);">FLUJOS DE USUARIO</span></div>
+              <div style="display:flex;flex-direction:column;gap:16px;">
+                <div style="border:1px solid var(--border);border-radius:13px;padding:18px;background:var(--surface-3);">
+                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><span style="width:24px;height:24px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;">1</span><span style="font-size:15px;font-weight:600;">Crear y enviar una factura</span><span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--good);background:var(--good-soft);padding:3px 9px;border-radius:99px;">flujo feliz</span></div>
+                  <div style="display:flex;flex-direction:column;gap:9px;padding-left:2px;">
+                    <div style="display:flex;gap:10px;font-size:14px;color:var(--ink-2);"><span style="width:19px;height:19px;flex:none;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center;">1</span>El usuario selecciona un cliente y añade los conceptos.</div>
+                    <div style="display:flex;gap:10px;font-size:14px;color:var(--ink-2);"><span style="width:19px;height:19px;flex:none;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center;">2</span>El sistema calcula impuestos y total automáticamente.</div>
+                    <div style="display:flex;gap:10px;font-size:14px;color:var(--ink-2);"><span style="width:19px;height:19px;flex:none;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center;">3</span>El usuario revisa y pulsa «Enviar».</div>
+                    <div style="display:flex;gap:10px;font-size:14px;color:var(--ink-2);"><span style="width:19px;height:19px;flex:none;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center;">4</span>El cliente recibe la factura con su enlace de pago.</div>
+                  </div>
+                  <div style="display:flex;gap:9px;align-items:flex-start;margin-top:13px;background:var(--bad-soft);border-radius:9px;padding:10px 12px;"><span style="font-family:var(--mono);font-size:10px;color:var(--bad);flex:none;margin-top:1px;">error</span><span style="font-size:13.5px;color:var(--bad);line-height:1.4;">Si faltan datos fiscales del cliente, el sistema bloquea el envío y resalta los campos requeridos.</span></div>
+                </div>
+                <div style="border:1px solid var(--border);border-radius:13px;padding:18px;background:var(--surface-3);">
+                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><span style="width:24px;height:24px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;">2</span><span style="font-size:15px;font-weight:600;">Cobro y recordatorio automático</span><span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--good);background:var(--good-soft);padding:3px 9px;border-radius:99px;">flujo feliz</span></div>
+                  <div style="display:flex;flex-direction:column;gap:9px;padding-left:2px;">
+                    <div style="display:flex;gap:10px;font-size:14px;color:var(--ink-2);"><span style="width:19px;height:19px;flex:none;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center;">1</span>El sistema detecta que una factura venció sin pago.</div>
+                    <div style="display:flex;gap:10px;font-size:14px;color:var(--ink-2);"><span style="width:19px;height:19px;flex:none;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center;">2</span>Envía un recordatorio cortés al cliente.</div>
+                    <div style="display:flex;gap:10px;font-size:14px;color:var(--ink-2);"><span style="width:19px;height:19px;flex:none;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center;">3</span>Registra el pago al recibirlo y actualiza el panel.</div>
+                  </div>
+                  <div style="display:flex;gap:9px;align-items:flex-start;margin-top:13px;background:var(--bad-soft);border-radius:9px;padding:10px 12px;"><span style="font-family:var(--mono);font-size:10px;color:var(--bad);flex:none;margin-top:1px;">error</span><span style="font-size:13.5px;color:var(--bad);line-height:1.4;">Si el pago falla en la pasarela, se notifica al freelancer y la factura permanece pendiente.</span></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 05 Arquitectura -->
+            <section style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;box-shadow:var(--shadow-sm);">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><span style="font-family:var(--mono);font-size:11px;color:var(--accent);">05</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-2);">ARQUITECTURA</span></div>
+              <p style="font-size:16px;line-height:1.6;color:var(--ink-2);margin:0;">Next.js en el frontend y API Routes para la lógica de negocio. PostgreSQL (Supabase) para facturas y clientes con RLS por usuario, integración con Stripe para enlaces de pago y webhooks, y un cron diario que dispara los recordatorios.</p>
+            </section>
+
+            <!-- 06 Requisitos -->
+            <section style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;box-shadow:var(--shadow-sm);">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><span style="font-family:var(--mono);font-size:11px;color:var(--accent);">06</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-2);">REQUISITOS</span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;">
+                <div>
+                  <p style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--good);margin:0 0 12px;">INCLUIDO</p>
+                  <div style="display:flex;flex-direction:column;gap:11px;">
+                    <div style="display:flex;gap:9px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="color:var(--good);font-weight:700;flex:none;">✓</span>Autenticación por correo y contraseña.</div>
+                    <div style="display:flex;gap:9px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="color:var(--good);font-weight:700;flex:none;">✓</span>Datos fiscales con cifrado en reposo.</div>
+                    <div style="display:flex;gap:9px;font-size:14.5px;line-height:1.45;color:var(--ink-2);"><span style="color:var(--good);font-weight:700;flex:none;">✓</span>Exportación de facturas a PDF.</div>
+                  </div>
+                </div>
+                <div>
+                  <p style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--bad);margin:0 0 12px;">FUERA DE ALCANCE</p>
+                  <div style="display:flex;flex-direction:column;gap:11px;">
+                    <div style="display:flex;gap:9px;font-size:14.5px;line-height:1.45;color:var(--ink-3);"><span style="color:var(--bad);font-weight:700;flex:none;">✕</span>Contabilidad completa o declaración de impuestos.</div>
+                    <div style="display:flex;gap:9px;font-size:14.5px;line-height:1.45;color:var(--ink-3);"><span style="color:var(--bad);font-weight:700;flex:none;">✕</span>Múltiples monedas en la versión inicial.</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+          </sc-if>
+        </div>
+      </main>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- screens appended below -->
+
+  <!-- ================= TOOLBAR ================= -->
+  <div style="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border-2);border-radius:99px;padding:6px;box-shadow:var(--shadow-lg);font-family:var(--mono);">
+    <button onClick="{{ goLanding }}" style="font-size:12px;font-weight:600;padding:7px 13px;border-radius:99px;border:none;cursor:pointer;background:{{ tabs.landing.bg }};color:{{ tabs.landing.ink }};">Landing</button>
+    <button onClick="{{ goSignIn }}" style="font-size:12px;font-weight:600;padding:7px 13px;border-radius:99px;border:none;cursor:pointer;background:{{ tabs.signin.bg }};color:{{ tabs.signin.ink }};">Login</button>
+    <button onClick="{{ goSignUp }}" style="font-size:12px;font-weight:600;padding:7px 13px;border-radius:99px;border:none;cursor:pointer;background:{{ tabs.signup.bg }};color:{{ tabs.signup.ink }};">Registro</button>
+    <button onClick="{{ goGen }}" style="font-size:12px;font-weight:600;padding:7px 13px;border-radius:99px;border:none;cursor:pointer;background:{{ tabs.gen.bg }};color:{{ tabs.gen.ink }};">Generador</button>
+    <button onClick="{{ goGenResult }}" style="font-size:12px;font-weight:600;padding:7px 13px;border-radius:99px;border:none;cursor:pointer;background:{{ tabs.genresult.bg }};color:{{ tabs.genresult.ink }};">Spec</button>
+    <span style="width:1px;height:18px;background:var(--border-2);margin:0 2px;"></span>
+    <button onClick="{{ toggleTheme }}" style="font-size:12px;font-weight:600;padding:7px 12px;border-radius:99px;border:none;cursor:pointer;background:var(--accent-soft);color:var(--accent);">{{ themeIcon }} {{ themeLabel }}</button>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { screen: 'landing', theme: 'light' };
+  renderVals() {
+    const s = this.state.screen;
+    const t = this.state.theme;
+    const tab = (k) => ({
+      bg: s === k ? 'var(--ink)' : 'transparent',
+      ink: s === k ? 'var(--bg)' : 'var(--ink-3)',
+    });
+    return {
+      theme: t,
+      themeIcon: t === 'light' ? '☾' : '☀',
+      themeLabel: t === 'light' ? 'Oscuro' : 'Claro',
+      isLanding: s === 'landing',
+      isSignIn: s === 'signin',
+      isSignUp: s === 'signup',
+      isGenEmpty: s === 'gen',
+      isGenResult: s === 'genresult',
+      isGenerator: s === 'gen' || s === 'genresult',
+      tabs: {
+        landing: tab('landing'),
+        signin: tab('signin'),
+        signup: tab('signup'),
+        gen: tab('gen'),
+        genresult: tab('genresult'),
+      },
+      goLanding: () => this.setState({ screen: 'landing' }),
+      goSignIn: () => this.setState({ screen: 'signin' }),
+      goSignUp: () => this.setState({ screen: 'signup' }),
+      goGen: () => this.setState({ screen: 'gen' }),
+      goGenResult: () => this.setState({ screen: 'genresult' }),
+      toggleTheme: () => this.setState((st) => ({ theme: st.theme === 'light' ? 'dark' : 'light' })),
+    };
+  }
+}
+</script>
+</body>
+</html>

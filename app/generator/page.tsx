@@ -7,28 +7,19 @@ import SpecOutput from "@/components/SpecOutput";
 import SpecSkeleton from "@/components/SpecSkeleton";
 import SpecHistoryPanel from "@/components/SpecHistoryPanel";
 import LanguageSelector from "@/components/i18n/LanguageSelector";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { saveSpecDB, type SpecEntryDB } from "@/lib/spec-history-db";
 import type { Spec } from "@/lib/validate-spec";
 
-function LogoIcon() {
+function Wordmark() {
   return (
-    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600">
-      <svg
-        className="h-4 w-4 text-white"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={2}
-        aria-hidden="true"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-        />
-      </svg>
+    <div className="flex items-center gap-2.5">
+      <div className="flex h-[30px] w-[30px] items-center justify-center rounded-[8px] bg-[var(--ink)]">
+        <span className="font-serif italic text-[var(--bg)] text-lg leading-none">S</span>
+      </div>
+      <span className="text-[17px] font-semibold text-[var(--ink)]">AI Spec Forge</span>
     </div>
   );
 }
@@ -54,7 +45,7 @@ export default function GeneratorPage() {
     try {
       const entry = await saveSpecDB(nextSpec);
       setCurrentSpecId(entry.id);
-      setHistoryRefresh((value) => value + 1);
+      setHistoryRefresh((v) => v + 1);
       setIsStreaming(false);
       setSpec(nextSpec);
     } catch (err) {
@@ -67,7 +58,7 @@ export default function GeneratorPage() {
     setSpec(null);
     setIsStreaming(false);
     setCurrentSpecId(null);
-    setFormResetSignal((value) => value + 1);
+    setFormResetSignal((v) => v + 1);
   }
 
   function handleSelectHistory(entry: SpecEntryDB) {
@@ -77,7 +68,7 @@ export default function GeneratorPage() {
   }
 
   function handleDeleteHistory(id: string) {
-    setHistoryRefresh((value) => value + 1);
+    setHistoryRefresh((v) => v + 1);
     if (currentSpecId === id) {
       setSpec(null);
       setCurrentSpecId(null);
@@ -97,21 +88,21 @@ export default function GeneratorPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <nav className="sticky top-0 z-10 shrink-0 border-b border-gray-200 bg-white px-6 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <LogoIcon />
-          <span className="font-bold text-gray-900">{t.landing.title}</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <LanguageSelector />
-          <button
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-sm font-medium text-gray-600 shadow-sm hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition"
-          >
-            {loggingOut ? `${t.auth.signOut}...` : t.auth.signOut}
-          </button>
+    <div className="min-h-screen bg-[var(--bg)] flex flex-col">
+      <nav className="sticky top-0 z-10 shrink-0 border-b border-[var(--border)] bg-[var(--surface)]" style={{ boxShadow: "var(--shadow-sm)" }}>
+        <div className="flex w-full items-center justify-between px-6 py-3">
+          <Wordmark />
+          <div className="flex items-center gap-3">
+            <LanguageSelector />
+            <ThemeToggle />
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="rounded-[10px] border border-[var(--border-2)] px-4 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:bg-[var(--surface-2)] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            >
+              {loggingOut ? `${t.auth.signOut}...` : t.auth.signOut}
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -124,15 +115,18 @@ export default function GeneratorPage() {
         />
 
         <main className="flex-1 overflow-y-auto px-4 py-10">
-          <div className="mx-auto max-w-3xl">
-            <div className="mb-10 text-center">
-              <h1 className="mb-2 text-4xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+          <div className="mx-auto max-w-[760px]">
+            <div className="mb-8 text-center">
+              <h1 className="font-serif text-[40px] leading-[1.1] text-[var(--ink)] mb-2">
                 {t.generator.title}
               </h1>
-              <p className="text-gray-500">{t.generator.subtitle}</p>
+              <p className="text-[var(--ink-2)]">{t.generator.subtitle}</p>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div
+              className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6"
+              style={{ boxShadow: "var(--shadow-sm)" }}
+            >
               <SpecForm
                 key={formResetSignal}
                 onResult={handleResult}
@@ -140,6 +134,15 @@ export default function GeneratorPage() {
                 autoFocusDescription={formResetSignal > 0}
               />
             </div>
+
+            {!isStreaming && !spec && (
+              <div className="mt-12 text-center">
+                <p className="font-serif italic text-[var(--ink-3)] text-lg mb-1">
+                  {t.generator.emptyTitle}
+                </p>
+                <p className="text-sm text-[var(--ink-3)]">{t.generator.emptyHint}</p>
+              </div>
+            )}
 
             {isStreaming && !spec && (
               <div ref={outputRef} className="mt-10">
