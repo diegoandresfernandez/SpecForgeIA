@@ -10,8 +10,10 @@ export type Messages = {
     welcomeBack: string;
     createAccount: string;
     joinMessage: string;
+    freeForever: string;
     email: string;
     password: string;
+    passwordHint: string;
     confirmPassword: string;
     emailPlaceholder: string;
     passwordPlaceholder: string;
@@ -28,6 +30,9 @@ export type Messages = {
   landing: {
     badge: string;
     title: string;
+    h1Before: string;
+    h1Accent: string;
+    h1After: string;
     subtitle: string;
     benefit1Title: string;
     benefit1Desc: string;
@@ -37,10 +42,13 @@ export type Messages = {
     benefit3Desc: string;
     ctaSignIn: string;
     ctaSignUp: string;
+    ctaHint: string;
   };
   generator: {
     title: string;
     subtitle: string;
+    emptyTitle: string;
+    emptyHint: string;
   };
   specForm: {
     label: string;
@@ -52,6 +60,8 @@ export type Messages = {
     errorConnectionLost: string;
     errorGenerationFailed: string;
     errorServer: string;
+    exampleIdeasLabel: string;
+    exampleIdeas: { label: string; text: string }[];
   };
   history: {
     title: string;
@@ -103,11 +113,13 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       signIn: "Sign in",
       signUp: "Sign up",
       signOut: "Sign out",
-      welcomeBack: "Welcome back to AI Spec Forge",
+      welcomeBack: "Welcome back",
       createAccount: "Create account",
       joinMessage: "Join AI Spec Forge and start generating specs in minutes",
+      freeForever: "FREE FOREVER",
       email: "Email address",
       password: "Password",
+      passwordHint: "Minimum 8 characters",
       confirmPassword: "Confirm password",
       emailPlaceholder: "you@example.com",
       passwordPlaceholder: "Enter your password",
@@ -123,8 +135,11 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       genericError: "An error occurred",
     },
     landing: {
-      badge: "AI-powered spec generation",
+      badge: "POWERED BY CLAUDE",
       title: "AI Spec Forge",
+      h1Before: "Convert any idea into a complete",
+      h1Accent: "technical specification",
+      h1After: "in minutes",
       subtitle:
         "Convert any product idea into a complete technical specification in minutes.",
       benefit1Title: "Ready in minutes",
@@ -136,11 +151,14 @@ export const MESSAGES: Record<AppLocale, Messages> = {
         "All your specs are saved securely and synced across devices.",
       ctaSignIn: "Sign in",
       ctaSignUp: "Create account",
+      ctaHint: "No card required · Unlimited specs · Export to .md and .pdf",
     },
     generator: {
       title: "Describe your idea",
       subtitle:
         "Convert any product idea into a complete technical specification in minutes.",
+      emptyTitle: "Your specification will appear here",
+      emptyHint: "Describe your idea above and generate a complete technical spec.",
     },
     specForm: {
       label: "Product description",
@@ -156,6 +174,25 @@ export const MESSAGES: Record<AppLocale, Messages> = {
         "The specification could not be generated. Please try again.",
       errorServer:
         "Could not connect to the server. Please check your connection and try again.",
+      exampleIdeasLabel: "Try an example",
+      exampleIdeas: [
+        {
+          label: "Freelance invoicing",
+          text: "A SaaS app for freelancers to create and send invoices, track payment status, set automatic payment reminders, and generate monthly income reports.",
+        },
+        {
+          label: "Food delivery",
+          text: "A mobile app for local food delivery connecting restaurants with customers. Users browse menus, place orders, track delivery in real time, and rate their experience.",
+        },
+        {
+          label: "Fitness tracker",
+          text: "A fitness tracking app where users log workouts, set weekly goals, view progress charts, and receive AI-generated training plans based on their fitness level.",
+        },
+        {
+          label: "Team tasks",
+          text: "A project management tool for small teams to create tasks, assign them to members, set deadlines, and visualize progress with a Kanban board.",
+        },
+      ],
     },
     history: {
       title: "Spec History",
@@ -206,11 +243,13 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       signIn: "Iniciar sesión",
       signUp: "Crear cuenta",
       signOut: "Cerrar sesión",
-      welcomeBack: "Bienvenido de nuevo a AI Spec Forge",
+      welcomeBack: "Bienvenido de nuevo",
       createAccount: "Crear cuenta",
       joinMessage: "Únete a AI Spec Forge y empieza a generar specs en minutos",
+      freeForever: "GRATIS PARA SIEMPRE",
       email: "Correo electrónico",
       password: "Contraseña",
+      passwordHint: "Mínimo 8 caracteres",
       confirmPassword: "Confirmar contraseña",
       emailPlaceholder: "tu@correo.com",
       passwordPlaceholder: "Ingresa tu contraseña",
@@ -226,8 +265,11 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       genericError: "Ocurrió un error",
     },
     landing: {
-      badge: "Generación de specs con IA",
+      badge: "IMPULSADO POR CLAUDE",
       title: "AI Spec Forge",
+      h1Before: "Convierte cualquier idea en una",
+      h1Accent: "especificación técnica",
+      h1After: "lista para devs",
       subtitle:
         "Convierte cualquier idea de producto en una especificación técnica completa en minutos.",
       benefit1Title: "Listo en minutos",
@@ -240,11 +282,14 @@ export const MESSAGES: Record<AppLocale, Messages> = {
         "Tus specs se guardan de forma segura y se sincronizan entre dispositivos.",
       ctaSignIn: "Iniciar sesión",
       ctaSignUp: "Crear cuenta",
+      ctaHint: "Sin tarjeta · Specs ilimitadas · Exporta a .md y .pdf",
     },
     generator: {
       title: "Describe tu idea",
       subtitle:
         "Convierte cualquier idea de producto en una especificación técnica completa en minutos.",
+      emptyTitle: "Tu especificación aparecerá aquí",
+      emptyHint: "Describe tu idea arriba y genera una especificación técnica completa.",
     },
     specForm: {
       label: "Descripción del producto",
@@ -260,6 +305,25 @@ export const MESSAGES: Record<AppLocale, Messages> = {
         "No se pudo generar la especificación. Por favor, intenta de nuevo.",
       errorServer:
         "No se pudo conectar con el servidor. Verifica tu conexión e inténtalo nuevamente.",
+      exampleIdeasLabel: "Prueba un ejemplo",
+      exampleIdeas: [
+        {
+          label: "Facturación freelance",
+          text: "Una app SaaS para freelancers que permite crear y enviar facturas, rastrear pagos, configurar recordatorios automáticos y generar reportes de ingresos mensuales.",
+        },
+        {
+          label: "Delivery de comida",
+          text: "Una app móvil de delivery local que conecta restaurantes con clientes. Los usuarios exploran menús, hacen pedidos, rastrean su entrega en tiempo real y califican su experiencia.",
+        },
+        {
+          label: "Fitness tracker",
+          text: "Una app de fitness donde los usuarios registran entrenamientos, establecen metas semanales, visualizan su progreso y reciben planes de entrenamiento generados por IA según su nivel.",
+        },
+        {
+          label: "Gestión de tareas",
+          text: "Una herramienta de gestión de proyectos para equipos pequeños que permite crear tareas, asignarlas a miembros, establecer fechas límite y visualizar el progreso con un tablero Kanban.",
+        },
+      ],
     },
     history: {
       title: "Historial de specs",

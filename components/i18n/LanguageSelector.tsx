@@ -32,24 +32,18 @@ export default function LanguageSelector() {
   }
 
   return (
-    <label className="inline-flex items-center gap-2 text-sm text-gray-600">
-      <span className="hidden sm:inline">{messages.languageLabel}</span>
-      <select
-        value={locale}
-        onChange={(e) => handleChange(e.target.value)}
-        disabled={isPending}
-        className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm font-medium text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/60"
-        aria-label={messages.languageLabel}
-      >
-        {SUPPORTED_LOCALES.map((item) => {
-          const localeMessages = getMessages(item);
-          return (
-            <option key={item} value={item}>
-              {localeMessages.languageName}
-            </option>
-          );
-        })}
-      </select>
-    </label>
+    <select
+      value={locale}
+      onChange={(e) => handleChange(e.target.value)}
+      disabled={isPending}
+      className="rounded-full border border-[var(--border-2)] bg-[var(--surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--ink-2)] focus:outline-none focus:border-[var(--accent)] hover:border-[var(--ink-3)] disabled:opacity-60 transition-colors cursor-pointer"
+      aria-label={messages.languageLabel}
+    >
+      {SUPPORTED_LOCALES.map((item) => (
+        <option key={item} value={item}>
+          {item.toUpperCase()}
+        </option>
+      ))}
+    </select>
   );
 }

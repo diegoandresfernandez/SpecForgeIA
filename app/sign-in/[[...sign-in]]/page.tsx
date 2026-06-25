@@ -6,23 +6,16 @@ import Link from "next/link";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import LanguageSelector from "@/components/i18n/LanguageSelector";
+import ThemeToggle from "@/components/ThemeToggle";
 
-function IconDoc() {
+function Wordmark() {
   return (
-    <svg
-      className="h-6 w-6 text-white"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={2}
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-      />
-    </svg>
+    <div className="flex items-center gap-2.5">
+      <div className="flex h-[30px] w-[30px] items-center justify-center rounded-[8px] bg-[var(--ink)]">
+        <span className="font-serif italic text-[var(--bg)] text-lg leading-none">S</span>
+      </div>
+      <span className="text-[17px] font-semibold text-[var(--ink)]">AI Spec Forge</span>
+    </div>
   );
 }
 
@@ -44,10 +37,7 @@ export default function SignInPage() {
 
     try {
       const supabase = getSupabaseBrowserClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
 
       if (signInError) {
         setError(signInError.message);
@@ -63,87 +53,93 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="absolute right-4 top-4 z-10">
-        <LanguageSelector />
-      </div>
-
-      <div className="w-full max-w-md">
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-          <div className="mb-8 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-200/50">
-              <IconDoc />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              {t.auth.signIn}
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">{t.auth.welcomeBack}</p>
+    <div className="min-h-screen bg-[var(--bg)] flex flex-col">
+      <header className="border-b border-[var(--border)]">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-12 py-[22px]">
+          <Wordmark />
+          <div className="flex items-center gap-3">
+            <LanguageSelector />
+            <ThemeToggle />
           </div>
+        </div>
+      </header>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-semibold text-gray-700 mb-1.5"
-              >
-                {t.auth.email}
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t.auth.emailPlaceholder}
-                required
-                disabled={loading}
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-900 placeholder:text-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-400 transition"
-              />
+      <div className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-[432px]">
+          <div
+            className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-8"
+            style={{ boxShadow: "var(--shadow-md)" }}
+          >
+            <div className="mb-7">
+              <h1 className="font-serif text-[38px] leading-[1.1] text-[var(--ink)] mb-2">
+                {t.auth.welcomeBack}
+              </h1>
+              <p className="text-sm text-[var(--ink-2)]">{t.auth.joinMessage}</p>
             </div>
 
-            <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-semibold text-gray-700 mb-1.5"
-              >
-                {t.auth.password}
-              </label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t.auth.passwordPlaceholder}
-                required
-                disabled={loading}
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-900 placeholder:text-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-400 transition"
-              />
-            </div>
-
-            {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-[var(--ink)] mb-1.5">
+                  {t.auth.email}
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-3)] pointer-events-none text-sm">✉</span>
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t.auth.emailPlaceholder}
+                    required
+                    disabled={loading}
+                    className="w-full rounded-[10px] border border-[var(--border-2)] bg-[var(--bg)] pl-9 pr-4 py-3 text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    onFocus={(e) => { e.currentTarget.style.boxShadow = "0 0 0 3px var(--accent-soft)"; }}
+                    onBlur={(e) => { e.currentTarget.style.boxShadow = ""; }}
+                  />
+                </div>
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={loading || !email || !password}
-              className="flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-base font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed transition"
-            >
-              {loading ? t.auth.signingIn : t.auth.signIn}
-            </button>
-          </form>
+              <div>
+                <label htmlFor="password" className="block text-sm font-medium text-[var(--ink)] mb-1.5">
+                  {t.auth.password}
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={t.auth.passwordPlaceholder}
+                  required
+                  disabled={loading}
+                  className="w-full rounded-[10px] border border-[var(--border-2)] bg-[var(--bg)] px-4 py-3 text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  onFocus={(e) => { e.currentTarget.style.boxShadow = "0 0 0 3px var(--accent-soft)"; }}
+                  onBlur={(e) => { e.currentTarget.style.boxShadow = ""; }}
+                />
+              </div>
 
-          <div className="mt-6 border-t border-gray-100 pt-5">
-            <p className="text-center text-sm text-gray-500">
-              {t.auth.noAccount}{" "}
-              <Link
-                href="/sign-up"
-                className="font-semibold text-indigo-600 hover:text-violet-600 transition-colors"
+              {error && (
+                <div className="rounded-[10px] border border-[var(--bad)] bg-[var(--bad-soft)] px-4 py-3 text-sm text-[var(--bad)]">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || !email || !password}
+                className="w-full rounded-[10px] bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-2)] focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
               >
-                {t.auth.signUp}
-              </Link>
-            </p>
+                {loading ? t.auth.signingIn : t.auth.signIn}
+              </button>
+            </form>
+
+            <div className="mt-6 border-t border-[var(--border)] pt-5">
+              <p className="text-center text-sm text-[var(--ink-2)]">
+                {t.auth.noAccount}{" "}
+                <Link href="/sign-up" className="font-semibold text-[var(--accent)] hover:text-[var(--accent-2)] transition-colors">
+                  {t.auth.signUp}
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
       </div>
