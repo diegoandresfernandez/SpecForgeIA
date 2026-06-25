@@ -1,0 +1,372 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { downloadMarkdown } from "@/lib/markdown-export";
+import { downloadPDF } from "@/lib/pdf-export";
+import type { Spec } from "@/lib/validate-spec";
+
+interface SpecOutputProps {
+  spec: Spec;
+  onReset: () => void;
+}
+
+function groupFeatures(features: string[]) {
+  const user = features.filter((f) => {
+    const v = f.toLowerCase();
+    return v.startsWith("el usuario") || v.startsWith("the user");
+  });
+  const system = features.filter((f) => {
+    const v = f.toLowerCase();
+    return !(v.startsWith("el usuario") || v.startsWith("the user"));
+  });
+  return { user, system };
+}
+
+function splitRequirements(requirements: string) {
+  const sentences = requirements
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const excluded: string[] = [];
+  const included: string[] = [];
+
+  for (const sentence of sentences) {
+    const lower = sentence.toLowerCase();
+    if (
+      lower.includes("no ") ||
+      lower.includes("sin ") ||
+      lower.includes("exclu") ||
+      lower.includes("fuera del alcance") ||
+      lower.includes("out of scope") ||
+      lower.includes("not ")
+    ) {
+      excluded.push(sentence);
+    } else {
+      included.push(sentence);
+    }
+  }
+
+  return { included, excluded };
+}
+
+function buildPlainText(spec: Spec): string {
+  const lines: string[] = [];
+  lines.push("=== TECHNICAL SPECIFICATION ===\n");
+  lines.push("--- VISION ---");
+  lines.push(spec.vision);
+  lines.push("");
+  lines.push("--- TARGET USERS ---");
+  lines.push(spec.users);
+  lines.push("");
+  lines.push("--- FEATURES ---");
+  spec.features.forEach((f, i) => lines.push(`${i + 1}. ${f}`));
+  lines.push("");
+  lines.push("--- USER FLOWS ---");
+  spec.flows.forEach((flow, i) => {
+    lines.push(`\nFlow ${i + 1}: ${flow.name}`);
+    flow.steps.forEach((step, j) => lines.push(`  ${j + 1}. ${step}`));
+    lines.push(`  Error: ${flow.error_path}`);
+  });
+  lines.push("");
+  lines.push("--- ARCHITECTURE ---");
+  lines.push(spec.architecture);
+  lines.push("");
+  lines.push("--- REQUIREMENTS ---");
+  lines.push(spec.requirements);
+  return lines.join("\n");
+}
+
+function SectionLabel({ index, label }: { index: string; label: string }) {
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <span className="font-mono text-[11px] text-[var(--accent)]">{index}</span>
+      <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-3)]">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function CopyButton({ spec }: { spec: Spec }) {
+  const [copied, setCopied] = useState(false);
+  const { messages: t } = useI18n();
+
+  async function handleCopy() {
+    await navigator.clipboard.writeText(buildPlainText(spec));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:bg-[var(--surface-2)] focus:outline-none transition-colors"
+    >
+      {copied ? (
+        <>
+          <svg className="h-4 w-4 text-[var(--good)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          {t.output.copied}
+        </>
+      ) : (
+        <>
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          {t.output.copy}
+        </>
+      )}
+    </button>
+  );
+}
+
+function ExportChip({
+  label,
+  onExport,
+  exporting,
+}: {
+  label: string;
+  onExport: () => void;
+  exporting: boolean;
+}) {
+  return (
+    <button
+      onClick={onExport}
+      disabled={exporting}
+      className="flex items-center gap-1 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] px-3 py-1 font-mono text-[11px] text-[var(--accent)] hover:bg-[var(--accent-border)] disabled:opacity-60 transition-colors"
+    >
+      {exporting ? "..." : label}
+    </button>
+  );
+}
+
+export default function SpecOutput({ spec, onReset }: SpecOutputProps) {
+  const [visible, setVisible] = useState(false);
+  const [exportingMd, setExportingMd] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const { messages: t } = useI18n();
+
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 50);
+    return () => clearTimeout(timer);
+  }, []);
+
+  function handleExportMd() {
+    setExportingMd(true);
+    downloadMarkdown(spec);
+    setTimeout(() => setExportingMd(false), 1500);
+  }
+
+  function handleExportPdf() {
+    setExportingPdf(true);
+    downloadPDF(spec);
+    setTimeout(() => setExportingPdf(false), 1500);
+  }
+
+  const { user: userFeatures, system: systemFeatures } = groupFeatures(spec.features);
+  const { included, excluded } = splitRequirements(spec.requirements);
+
+  return (
+    <div
+      className={`flex flex-col gap-5 transition-all duration-700 ease-out ${
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+      }`}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
+        <div className="flex items-center gap-2">
+          <svg className="h-4 w-4 text-[var(--ink-3)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <h2 className="font-serif text-[26px] text-[var(--ink)]">{t.output.title}</h2>
+        </div>
+        <div className="flex items-center gap-2">
+          <CopyButton spec={spec} />
+          <ExportChip label=".md" onExport={handleExportMd} exporting={exportingMd} />
+          <ExportChip label=".pdf" onExport={handleExportPdf} exporting={exportingPdf} />
+          <button
+            onClick={onReset}
+            className="flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:bg-[var(--surface-2)] focus:outline-none transition-colors"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0a8 8 0 01-8 8 8 8 0 01-8-8 8 8 0 018-8 8 8 0 018 8z" />
+            </svg>
+            {t.output.newSpec}
+          </button>
+        </div>
+      </div>
+
+      {/* 1. Vision — accent-soft highlight */}
+      <section
+        className="rounded-[18px] border border-[var(--accent-border)] p-6"
+        style={{ background: "var(--accent-soft)" }}
+      >
+        <SectionLabel index="01" label={t.output.vision} />
+        <p className="font-serif text-[21px] leading-[1.5] text-[var(--ink)]">
+          {spec.vision}
+        </p>
+      </section>
+
+      {/* 2. Target Users */}
+      <section
+        className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6"
+        style={{ boxShadow: "var(--shadow-sm)" }}
+      >
+        <SectionLabel index="02" label={t.output.users} />
+        <p className="text-[var(--ink-2)] leading-[1.6]">{spec.users}</p>
+      </section>
+
+      {/* 3. Features — 2-col grid */}
+      <section
+        className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6"
+        style={{ boxShadow: "var(--shadow-sm)" }}
+      >
+        <SectionLabel index="03" label={t.output.features} />
+        <div className="grid grid-cols-2 gap-6">
+          {userFeatures.length > 0 && (
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-3)] mb-3">
+                {t.output.userCapabilities}
+              </p>
+              <ul className="flex flex-col gap-2">
+                {userFeatures.map((f, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-[var(--ink-2)]">
+                    <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {systemFeatures.length > 0 && (
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-3)] mb-3">
+                {t.output.systemBehaviors}
+              </p>
+              <ul className="flex flex-col gap-2">
+                {systemFeatures.map((f, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-[var(--ink-2)]">
+                    <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--border-2)]" aria-hidden="true" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {userFeatures.length === 0 && systemFeatures.length === 0 && (
+            <ul className="flex flex-col gap-2 col-span-2">
+              {spec.features.map((f, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm text-[var(--ink-2)]">
+                  <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      {/* 4. User Flows */}
+      <section
+        className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6"
+        style={{ boxShadow: "var(--shadow-sm)" }}
+      >
+        <SectionLabel index="04" label={t.output.flows} />
+        <div className="flex flex-col gap-4">
+          {spec.flows.map((flow, i) => (
+            <div
+              key={i}
+              className="rounded-[14px] border border-[var(--border)] bg-[var(--surface-3)] p-4"
+            >
+              <div className="flex items-center gap-2 mb-3">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)] flex-shrink-0">
+                  {i + 1}
+                </span>
+                <p className="font-semibold text-[var(--ink)] text-sm">{flow.name}</p>
+                <span className="ml-auto text-xs font-medium rounded-full bg-[var(--good-soft)] text-[var(--good)] px-2.5 py-0.5">
+                  {t.output.happyPath}
+                </span>
+              </div>
+              <ol className="mb-3 flex flex-col gap-1.5 pl-2">
+                {flow.steps.map((step, j) => (
+                  <li key={j} className="flex items-start gap-2 text-sm text-[var(--ink-2)]">
+                    <span className="flex-shrink-0 flex h-5 w-5 items-center justify-center rounded-[6px] bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)]">
+                      {j + 1}
+                    </span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <div className="flex items-start gap-2 rounded-[10px] bg-[var(--bad-soft)] border border-[var(--bad)] border-opacity-30 px-3 py-2">
+                <span className="text-xs font-mono font-medium text-[var(--bad)] flex-shrink-0 mt-0.5">
+                  {t.output.errorPath}
+                </span>
+                <p className="text-sm text-[var(--bad)]">{flow.error_path}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. Architecture */}
+      <section
+        className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6"
+        style={{ boxShadow: "var(--shadow-sm)" }}
+      >
+        <SectionLabel index="05" label={t.output.architecture} />
+        <p className="text-[var(--ink-2)] leading-[1.6]">{spec.architecture}</p>
+      </section>
+
+      {/* 6. Requirements — 2-col grid */}
+      <section
+        className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6"
+        style={{ boxShadow: "var(--shadow-sm)" }}
+      >
+        <SectionLabel index="06" label={t.output.requirements} />
+        {included.length === 0 && excluded.length === 0 ? (
+          <p className="text-[var(--ink-2)] leading-[1.6]">{spec.requirements}</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-6">
+            {included.length > 0 && (
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--good)] mb-3">
+                  {t.output.included}
+                </p>
+                <ul className="flex flex-col gap-2">
+                  {included.map((req, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-[var(--ink-2)]">
+                      <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--good)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                      {req}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {excluded.length > 0 && (
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--bad)] mb-3">
+                  {t.output.outOfScope}
+                </p>
+                <ul className="flex flex-col gap-2">
+                  {excluded.map((req, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-[var(--ink-2)]">
+                      <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--bad)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                      {req}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

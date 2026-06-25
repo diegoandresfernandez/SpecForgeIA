@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+:root {
+  --bg: #FAF6EF;
+  --surface: #FFFFFF;
+  --surface-2: #F6EFE3;
+  --surface-3: #FBF7F0;
+  --ink: #2B2620;
+  --ink-2: #6B6253;
+  --ink-3: #A89B83;
+  --border: #ECE3D3;
+  --border-2: #E1D6C3;
+  --accent: #B0542E;
+  --accent-2: #98461F;
+  --accent-ink: #FAF6EF;
+  --accent-soft: #F4E7DC;
+  --accent-border: #EAD3C2;
+  --ink-btn: #2B2620;
+  --ink-btn-ink: #FAF6EF;
+  --good: #4F7A52;
+  --good-soft: #E9F0E6;
+  --bad: #B0432E;
+  --bad-soft: #F6E5E0;
+  --shadow-sm: 0 1px 2px rgba(43,38,32,.06);
+  --shadow-md: 0 1px 3px rgba(43,38,32,.08), 0 10px 30px rgba(43,38,32,.06);
+  --shadow-lg: 0 24px 60px rgba(43,38,32,.12);
+}
+
+[data-theme="dark"] {
+  --bg: #1F1B16;
+  --surface: #2A241E;
+  --surface-2: #241F19;
+  --surface-3: #2E2820;
+  --ink: #F2EADD;
+  --ink-2: #B7AB97;
+  --ink-3: #867A68;
+  --border: #3A322A;
+  --border-2: #483F34;
+  --accent: #DB8E5F;
+  --accent-2: #E7A074;
+  --accent-ink: #211A13;
+  --accent-soft: #33271E;
+  --accent-border: #4A3A2C;
+  --ink-btn: #F2EADD;
+  --ink-btn-ink: #211A13;
+  --good: #8FB286;
+  --good-soft: #272E22;
+  --bad: #D98A6E;
+  --bad-soft: #33231C;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.30);
+  --shadow-md: 0 1px 3px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.30);
+  --shadow-lg: 0 24px 60px rgba(0,0,0,.45);
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+@media print {
+  body > * { display: none !important; }
+
+  #print-target {
+    display: block !important;
+    color: #000;
+    background: #fff;
+    font-family: Georgia, serif;
+    font-size: 12pt;
+    line-height: 1.6;
+    padding: 0;
+    margin: 0;
+  }
+
+  #print-target h1 {
+    font-size: 22pt;
+    font-weight: bold;
+    margin-bottom: 8pt;
+    border-bottom: 2pt solid #000;
+    padding-bottom: 4pt;
+  }
+
+  #print-target h2 {
+    font-size: 15pt;
+    font-weight: bold;
+    margin-top: 20pt;
+    margin-bottom: 6pt;
+    break-before: page;
+  }
+
+  #print-target h2:first-of-type { break-before: avoid; }
+
+  #print-target h3 {
+    font-size: 12pt;
+    font-weight: bold;
+    margin-top: 10pt;
+    margin-bottom: 4pt;
+  }
+
+  #print-target p, #print-target li { font-size: 11pt; color: #000; }
+  #print-target ul, #print-target ol { padding-left: 18pt; margin-bottom: 6pt; }
+  #print-target li { margin-bottom: 3pt; }
+  #print-target .flow { margin-bottom: 12pt; }
+  #print-target .error-path { margin-top: 4pt; color: #333; }
+}
