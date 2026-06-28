@@ -133,6 +133,62 @@ create policy "Users can update their own backlogs" on backlog_history for updat
 create policy "Users can delete their own backlogs" on backlog_history for delete using (auth.uid() = user_id);
 ```
 
+### Tabla + función `rate_limits` / `check_rate_limit`
+
+Soportan el rate limiter persistente por usuario (`lib/rate-limiter.ts`). La tabla no
+tiene políticas RLS: solo la accede la función `check_rate_limit` (SECURITY DEFINER),
+que cuenta de forma atómica y por eso es consistente entre instancias serverless.
+
+```sql
+create table rate_limits (
+  key text primary key,
+  count int not null default 0,
+  reset_at timestamptz not null
+);
+
+alter table rate_limits enable row level security;
+-- Sin políticas a propósito: el acceso es exclusivamente vía check_rate_limit().
+
+create or replace function check_rate_limit(
+  p_key text,
+  p_max int,
+  p_window_seconds int
+)
+returns table(allowed boolean, retry_after int)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_now   timestamptz := now();
+  v_count int;
+  v_reset timestamptz;
+begin
+  select rl.count, rl.reset_at into v_count, v_reset
+  from rate_limits rl
+  where rl.key = p_key
+  for update;
+
+  if not found or v_now >= v_reset then
+    insert into rate_limits (key, count, reset_at)
+    values (p_key, 1, v_now + make_interval(secs => p_window_seconds))
+    on conflict (key) do update
+      set count = 1, reset_at = v_now + make_interval(secs => p_window_seconds);
+    return query select true, 0;
+    return;
+  end if;
+
+  if v_count >= p_max then
+    return query select false, ceil(extract(epoch from (v_reset - v_now)))::int;
+    return;
+  end if;
+
+  update rate_limits set count = count + 1 where key = p_key;
+  return query select true, 0;
+end;
+$$;
+```
+
 ---
 
 ## Cómo funciona
@@ -197,7 +253,7 @@ SpecForgeIA/
 ├── lib/
 │   ├── anthropic.ts                      — Cliente Anthropic SDK
 │   ├── validate-spec.ts                  — Validación de estructura de spec
-│   ├── rate-limiter.ts                   — Rate limiter por IP (en memoria)
+│   ├── rate-limiter.ts                   — Rate limiter por usuario (Supabase, RPC check_rate_limit)
 │   ├── spec-history-db.ts                — CRUD specs en Supabase (6 funciones)
 │   ├── backlog-db.ts                     — CRUD backlogs en Supabase (4 funciones)
 │   ├── backlog-types.ts                  — Tipos Backlog/Epic/Story/Task

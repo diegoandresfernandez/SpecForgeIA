@@ -1,46 +1,72 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limiter";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-// Each test uses a unique IP so the module-level store does not bleed between tests.
-let counter = 0;
-function uniqueIp() {
-  return `10.0.0.${++counter}`;
+// Minimal Supabase stub: only `.rpc` is exercised by the rate limiter.
+function makeSupabase(rpc: ReturnType<typeof vi.fn>): SupabaseClient {
+  return { rpc } as unknown as SupabaseClient;
 }
 
 describe("checkRateLimit", () => {
-  it("allows the first request", () => {
-    const { allowed } = checkRateLimit(uniqueIp());
+  it("calls the check_rate_limit RPC with the key, max, and window", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ allowed: true, retry_after: 0 }],
+      error: null,
+    });
+    await checkRateLimit(makeSupabase(rpc), "user-1");
+    expect(rpc).toHaveBeenCalledWith("check_rate_limit", {
+      p_key: "user-1",
+      p_max: 5,
+      p_window_seconds: 60,
+    });
+  });
+
+  it("allows when the RPC reports allowed (row returned as array)", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ allowed: true, retry_after: 0 }],
+      error: null,
+    });
+    const { allowed } = await checkRateLimit(makeSupabase(rpc), "user-1");
     expect(allowed).toBe(true);
   });
 
-  it("allows requests below the limit", () => {
-    const ip = uniqueIp();
-    for (let i = 0; i < 4; i++) checkRateLimit(ip);
-    const { allowed } = checkRateLimit(ip);
-    expect(allowed).toBe(true);
-  });
-
-  it("blocks the request that exceeds the limit (6th request when limit is 5)", () => {
-    const ip = uniqueIp();
-    for (let i = 0; i < 5; i++) checkRateLimit(ip);
-    const { allowed } = checkRateLimit(ip);
+  it("blocks with retryAfter when the RPC reports the limit is exceeded", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ allowed: false, retry_after: 42 }],
+      error: null,
+    });
+    const { allowed, retryAfter } = await checkRateLimit(
+      makeSupabase(rpc),
+      "user-1",
+    );
     expect(allowed).toBe(false);
+    expect(retryAfter).toBe(42);
   });
 
-  it("returns retryAfter > 0 when blocked", () => {
-    const ip = uniqueIp();
-    for (let i = 0; i < 5; i++) checkRateLimit(ip);
-    const { retryAfter } = checkRateLimit(ip);
-    expect(retryAfter).toBeGreaterThan(0);
+  it("handles a non-array (single object) RPC response", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: { allowed: false, retry_after: 10 },
+      error: null,
+    });
+    const { allowed, retryAfter } = await checkRateLimit(
+      makeSupabase(rpc),
+      "user-1",
+    );
+    expect(allowed).toBe(false);
+    expect(retryAfter).toBe(10);
   });
 
-  it("does not affect a different IP", () => {
-    const ipA = uniqueIp();
-    const ipB = uniqueIp();
-    for (let i = 0; i < 5; i++) checkRateLimit(ipA);
-    // ipB is untouched
-    const { allowed } = checkRateLimit(ipB);
+  it("fails open when the RPC returns an error", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: "connection refused" },
+    });
+    const { allowed, retryAfter } = await checkRateLimit(
+      makeSupabase(rpc),
+      "user-1",
+    );
     expect(allowed).toBe(true);
+    expect(retryAfter).toBe(0);
   });
 });
 

@@ -21,7 +21,7 @@ AI Spec Forge converts any product idea into a complete technical specification 
 - **Spec generation**: Always produces the same 6-section structure (vision, users, features, flows, architecture, requirements)
 - **Backlog generation**: Always produces epics → stories → tasks structure, linked to a spec by `spec_id`
 - **i18n**: Routes are locale-prefixed (`/en/...`, `/es/...`). Active locales: `en`, `es`. Handled in `proxy.ts`.
-- **Rate limiting**: API routes are protected by `lib/rate-limiter.ts` (in-memory, per-IP)
+- **Rate limiting**: API routes are protected by `lib/rate-limiter.ts` (Supabase-backed, per authenticated user)
 
 ## Project Structure
 
@@ -63,7 +63,7 @@ components/
 lib/
   anthropic.ts                        # Anthropic SDK client singleton
   validate-spec.ts                    # validateSpecStructure — guards API input
-  rate-limiter.ts                     # In-memory per-IP rate limiter
+  rate-limiter.ts                     # Supabase-backed per-user rate limiter (check_rate_limit RPC)
   markdown-export.ts                  # Spec → Markdown string
   pdf-export.ts                       # Spec → PDF (browser, uses jsPDF)
   spec-history-db.ts                  # Server actions: saveSpecDB, listSpecsDB,
@@ -109,7 +109,7 @@ TESTING.md
 - Keep components small and focused; prefer composition over large monolithic components
 - No external state management library — React `useState`/`useReducer` is sufficient
 - Use Supabase server-side functions (`'use server'`) for all database operations
-- All new API routes must call `checkRateLimit` from `lib/rate-limiter.ts` before processing
+- All new API routes must call `checkRateLimit(supabase, user.id)` from `lib/rate-limiter.ts` (after verifying the session) before processing
 
 ## Environment Variables
 
@@ -161,6 +161,66 @@ create policy "Users can view their own backlogs"   on backlog_history for selec
 create policy "Users can insert their own backlogs" on backlog_history for insert with check (auth.uid() = user_id);
 create policy "Users can update their own backlogs" on backlog_history for update using (auth.uid() = user_id);
 create policy "Users can delete their own backlogs" on backlog_history for delete using (auth.uid() = user_id);
+```
+
+### Table + function: `rate_limits` / `check_rate_limit`
+
+Backs the persistent, per-user rate limiter in `lib/rate-limiter.ts`. The table
+has no RLS policies — it is only ever touched by the `check_rate_limit`
+SECURITY DEFINER function, which counts atomically (`select ... for update`) so
+the limit is consistent across serverless instances.
+
+```sql
+create table rate_limits (
+  key text primary key,
+  count int not null default 0,
+  reset_at timestamptz not null
+);
+
+alter table rate_limits enable row level security;
+-- No policies on purpose: access is exclusively through check_rate_limit() below.
+
+create or replace function check_rate_limit(
+  p_key text,
+  p_max int,
+  p_window_seconds int
+)
+returns table(allowed boolean, retry_after int)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_now   timestamptz := now();
+  v_count int;
+  v_reset timestamptz;
+begin
+  select rl.count, rl.reset_at into v_count, v_reset
+  from rate_limits rl
+  where rl.key = p_key
+  for update;
+
+  -- New key or expired window → start a fresh window.
+  if not found or v_now >= v_reset then
+    insert into rate_limits (key, count, reset_at)
+    values (p_key, 1, v_now + make_interval(secs => p_window_seconds))
+    on conflict (key) do update
+      set count = 1, reset_at = v_now + make_interval(secs => p_window_seconds);
+    return query select true, 0;
+    return;
+  end if;
+
+  -- Within the window but over the limit → block.
+  if v_count >= p_max then
+    return query select false, ceil(extract(epoch from (v_reset - v_now)))::int;
+    return;
+  end if;
+
+  -- Within the window and under the limit → count this request.
+  update rate_limits set count = count + 1 where key = p_key;
+  return query select true, 0;
+end;
+$$;
 ```
 
 ## Commands
