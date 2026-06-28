@@ -147,7 +147,14 @@ function ExportChip({
 const TEXTAREA_CLASS =
   "w-full resize-none rounded-[10px] border border-[var(--border-2)] bg-[var(--surface)] px-4 py-3 focus:outline-none focus:border-[var(--accent)] transition-colors";
 
-export default function SpecOutput({ spec, specId, onReset, onSpecUpdated }: SpecOutputProps) {
+export default function SpecOutput(props: SpecOutputProps) {
+  // Remount on spec change so all backlog/edit state resets to its initial
+  // values without calling setState synchronously inside an effect.
+  // See https://react.dev/learn/you-might-not-need-an-effect#resetting-all-state-when-a-prop-changes
+  return <SpecOutputContent key={props.specId ?? "new-spec"} {...props} />;
+}
+
+function SpecOutputContent({ spec, specId, onReset, onSpecUpdated }: SpecOutputProps) {
   const [visible, setVisible] = useState(false);
   const [exportingMd, setExportingMd] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -168,12 +175,6 @@ export default function SpecOutput({ spec, specId, onReset, onSpecUpdated }: Spe
   }, []);
 
   useEffect(() => {
-    setBacklog(null);
-    setBacklogState("idle");
-    setBacklogError(null);
-    setBacklogId(null);
-    setEditingSection(null);
-    setEditDraft(null);
     if (!specId) return;
     getBacklogBySpecIdDB(specId)
       .then((entry) => {
