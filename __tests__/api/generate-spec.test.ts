@@ -27,6 +27,7 @@ vi.mock("@/lib/rate-limiter", () => ({
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/rate-limiter";
+import { anthropic } from "@/lib/anthropic";
 import { POST } from "@/app/api/generate-spec/route";
 
 const MOCK_USER = { id: "user-abc" };
@@ -119,5 +120,30 @@ describe("POST /api/generate-spec", () => {
     const res = await POST(makeRequest({ description: "Build a todo app" }));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("text/plain");
+  });
+
+  it("instructs Claude to write the spec in English by default", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    await POST(makeRequest({ description: "Build a todo app" }));
+    const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
+    const { system } = streamMock.mock.calls[0][0];
+    expect(system).toContain("Write all output");
+    expect(system).toContain("in English");
+    expect(system).toContain("'The user can' or 'The system allows'");
+  });
+
+  it("instructs Claude to write the spec in Spanish when lang_pref=es", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    const req = makeRequest({ description: "Build a todo app" });
+    req.cookies.set("lang_pref", "es");
+    await POST(req);
+    const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
+    const { system } = streamMock.mock.calls[0][0];
+    expect(system).toContain("in Spanish");
+    expect(system).toContain("'El usuario puede' or 'El sistema permite'");
   });
 });
