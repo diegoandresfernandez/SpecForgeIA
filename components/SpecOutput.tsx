@@ -6,6 +6,7 @@ import { downloadMarkdown } from "@/lib/markdown-export";
 import { downloadPDF } from "@/lib/pdf-export";
 import type { Spec } from "@/lib/validate-spec";
 import { isValidBacklog, type Backlog } from "@/lib/backlog-types";
+import { ERROR_MARKER } from "@/lib/stream-error";
 import { saveBacklogDB, getBacklogBySpecIdDB } from "@/lib/backlog-db";
 import { updateSpecDB } from "@/lib/spec-history-db";
 import BacklogOutput from "@/components/BacklogOutput";
@@ -248,8 +249,8 @@ export default function SpecOutput({ spec, specId, onReset, onSpecUpdated }: Spe
         accumulated += decoder.decode(value, { stream: true });
       }
 
-      if (accumulated.includes("__ERROR__:")) {
-        const msg = accumulated.split("__ERROR__:")[1]?.trim();
+      if (accumulated.includes(ERROR_MARKER)) {
+        const msg = accumulated.split(ERROR_MARKER)[1]?.trim();
         throw new Error(msg || t.backlog.errorFailed);
       }
 

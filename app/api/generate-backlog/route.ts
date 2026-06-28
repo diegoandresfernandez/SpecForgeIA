@@ -6,7 +6,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { validateSpecStructure } from "@/lib/validate-spec";
 import { resolveModel } from "@/lib/models";
-import Anthropic from "@anthropic-ai/sdk";
+import { closeStreamWithError } from "@/lib/stream-error";
 
 const SYSTEM_PROMPT_TEMPLATE = (localeInstruction: string) => `You are a senior project manager. Your ONLY task is to generate an executable development backlog from a technical specification.
 
@@ -132,16 +132,7 @@ export async function POST(request: NextRequest) {
 
         controller.close();
       } catch (error) {
-        if (
-          error instanceof Anthropic.AuthenticationError ||
-          error instanceof Anthropic.RateLimitError ||
-          error instanceof Anthropic.APIError
-        ) {
-          controller.enqueue(
-            encoder.encode(`\n\n__ERROR__:${(error as Error).message}`),
-          );
-        }
-        controller.close();
+        closeStreamWithError(controller, encoder, "generate-backlog", error);
       }
     },
   });

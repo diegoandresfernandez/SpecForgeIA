@@ -64,6 +64,7 @@ lib/
   anthropic.ts                        # Anthropic SDK client singleton
   models.ts                           # Selectable Claude model whitelist + resolveModel guard
   validate-spec.ts                    # validateSpecStructure — guards API input
+  stream-error.ts                     # ERROR_MARKER + closeStreamWithError (streaming error signalling)
   rate-limiter.ts                     # Supabase-backed per-user rate limiter (check_rate_limit RPC)
   markdown-export.ts                  # Spec → Markdown string
   pdf-export.ts                       # Spec → PDF (browser, uses jsPDF)
@@ -108,6 +109,7 @@ TESTING.md
 - Model is user-selectable from a server-validated whitelist in `lib/models.ts` (default `claude-sonnet-4-6`, `claude-opus-4-8` available); API routes call `resolveModel(body.model)` so a client can never request an off-list model
 - The fixed system prompt is sent as a content block with `cache_control: { type: "ephemeral" }` (prompt caching) to cut token cost on repeated generations
 - Stream Claude responses to the UI for better perceived performance
+- Streaming routes must signal failures with `closeStreamWithError` from `lib/stream-error.ts` (in the stream's `catch`) so any error — not just Anthropic SDK errors — reliably reaches the client via `ERROR_MARKER`; the marker payload stays empty (clients show their own localized message, internals are logged server-side, never sent to the browser)
 - Keep components small and focused; prefer composition over large monolithic components
 - No external state management library — React `useState`/`useReducer` is sufficient
 - Use Supabase server-side functions (`'use server'`) for all database operations

@@ -258,6 +258,7 @@ SpecForgeIA/
 │   ├── anthropic.ts                      — Cliente Anthropic SDK
 │   ├── models.ts                         — Whitelist de modelos Claude + resolveModel
 │   ├── validate-spec.ts                  — Validación de estructura de spec
+│   ├── stream-error.ts                   — ERROR_MARKER + closeStreamWithError (errores en streaming)
 │   ├── rate-limiter.ts                   — Rate limiter por usuario (Supabase, RPC check_rate_limit)
 │   ├── spec-history-db.ts                — CRUD specs en Supabase (6 funciones)
 │   ├── backlog-db.ts                     — CRUD backlogs en Supabase (4 funciones)

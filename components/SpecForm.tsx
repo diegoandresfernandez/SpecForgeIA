@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { validateSpecStructure, type Spec } from "@/lib/validate-spec";
 import { SPEC_MODELS, DEFAULT_MODEL, type SpecModelId } from "@/lib/models";
+import { ERROR_MARKER } from "@/lib/stream-error";
 
 interface SpecFormProps {
   onResult: (spec: Spec) => void;
@@ -71,7 +72,7 @@ export default function SpecForm({
 
       onStreamingChange?.(false);
 
-      if (accumulated.includes("\n\n__ERROR__:")) {
+      if (accumulated.includes(ERROR_MARKER)) {
         setError(t.specForm.errorGenerationFailed);
         return;
       }
