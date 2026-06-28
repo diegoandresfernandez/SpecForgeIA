@@ -193,6 +193,39 @@ end;
 $$;
 ```
 
+### Tabla `generation_events`
+
+Observabilidad de cada generación (volumen, costo, tasa de error, latencia, cache hit
+rate, adopción de modelo). La escribe `recordGeneration` (`lib/generation-metrics.ts`)
+después de cada generación. **Solo metadata: nunca la idea del usuario ni el contenido
+generado.** El cliente solo inserta; la analítica se lee con service role / dashboard,
+por eso no hay policy de `select`.
+
+```sql
+create table generation_events (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('spec', 'backlog')),
+  model text not null,
+  locale text not null,
+  status text not null check (status in ('success', 'error')),
+  error_kind text,
+  latency_ms integer not null,
+  input_tokens integer not null default 0,
+  output_tokens integer not null default 0,
+  cache_read_tokens integer not null default 0,
+  cache_write_tokens integer not null default 0,
+  estimated_cost_usd numeric(10, 6) not null default 0,
+  created_at timestamp with time zone default now()
+);
+
+alter table generation_events enable row level security;
+
+create policy "Users can insert their own generation events"
+  on generation_events for insert with check (auth.uid() = user_id);
+-- Sin policy de select a propósito: la analítica se lee vía service role / dashboard.
+```
+
 ---
 
 ## Cómo funciona
@@ -257,6 +290,8 @@ SpecForgeIA/
 ├── lib/
 │   ├── anthropic.ts                      — Cliente Anthropic SDK
 │   ├── models.ts                         — Whitelist de modelos Claude + resolveModel
+│   ├── pricing.ts                        — Pricing por modelo + estimateCostUsd
+│   ├── generation-metrics.ts            — recordGeneration → tabla generation_events
 │   ├── validate-spec.ts                  — Validación de estructura de spec
 │   ├── stream-error.ts                   — ERROR_MARKER + closeStreamWithError (errores en streaming)
 │   ├── rate-limiter.ts                   — Rate limiter por usuario (Supabase, RPC check_rate_limit)

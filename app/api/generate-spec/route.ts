@@ -6,6 +6,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { resolveModel } from "@/lib/models";
 import { closeStreamWithError } from "@/lib/stream-error";
+import { recordGeneration } from "@/lib/generation-metrics";
 
 const SYSTEM_PROMPT_TEMPLATE = (
   localeInstruction: string,
@@ -152,6 +153,7 @@ export async function POST(request: NextRequest) {
   const systemPrompt = SYSTEM_PROMPT_TEMPLATE(localeInstruction, featurePrefixes);
 
   const encoder = new TextEncoder();
+  const startedAt = Date.now();
 
   const readable = new ReadableStream({
     async start(controller) {
@@ -183,8 +185,28 @@ export async function POST(request: NextRequest) {
           }
         }
 
+        const finalMessage = await stream.finalMessage();
+        await recordGeneration(supabase, {
+          kind: "spec",
+          userId: user.id,
+          model,
+          locale,
+          status: "success",
+          latencyMs: Date.now() - startedAt,
+          usage: finalMessage.usage,
+        });
+
         controller.close();
       } catch (error) {
+        await recordGeneration(supabase, {
+          kind: "spec",
+          userId: user.id,
+          model,
+          locale,
+          status: "error",
+          latencyMs: Date.now() - startedAt,
+          errorKind: error instanceof Error ? error.name : "unknown",
+        });
         closeStreamWithError(controller, encoder, "generate-spec", error);
       }
     },

@@ -7,6 +7,7 @@ import { normalizeLocale } from "@/lib/i18n/config";
 import { validateSpecStructure } from "@/lib/validate-spec";
 import { resolveModel } from "@/lib/models";
 import { closeStreamWithError } from "@/lib/stream-error";
+import { recordGeneration } from "@/lib/generation-metrics";
 
 const SYSTEM_PROMPT_TEMPLATE = (localeInstruction: string) => `You are a senior project manager. Your ONLY task is to generate an executable development backlog from a technical specification.
 
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest) {
 
   const specText = JSON.stringify(spec, null, 2);
   const encoder = new TextEncoder();
+  const startedAt = Date.now();
 
   const readable = new ReadableStream({
     async start(controller) {
@@ -130,8 +132,28 @@ export async function POST(request: NextRequest) {
           }
         }
 
+        const finalMessage = await stream.finalMessage();
+        await recordGeneration(supabase, {
+          kind: "backlog",
+          userId: user.id,
+          model,
+          locale,
+          status: "success",
+          latencyMs: Date.now() - startedAt,
+          usage: finalMessage.usage,
+        });
+
         controller.close();
       } catch (error) {
+        await recordGeneration(supabase, {
+          kind: "backlog",
+          userId: user.id,
+          model,
+          locale,
+          status: "error",
+          latencyMs: Date.now() - startedAt,
+          errorKind: error instanceof Error ? error.name : "unknown",
+        });
         closeStreamWithError(controller, encoder, "generate-backlog", error);
       }
     },

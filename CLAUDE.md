@@ -63,6 +63,8 @@ components/
 lib/
   anthropic.ts                        # Anthropic SDK client singleton
   models.ts                           # Selectable Claude model whitelist + resolveModel guard
+  pricing.ts                          # Per-model token pricing + estimateCostUsd
+  generation-metrics.ts               # recordGeneration — logs each generation to generation_events
   validate-spec.ts                    # validateSpecStructure — guards API input
   stream-error.ts                     # ERROR_MARKER + closeStreamWithError (streaming error signalling)
   rate-limiter.ts                     # Supabase-backed per-user rate limiter (check_rate_limit RPC)
@@ -110,6 +112,7 @@ TESTING.md
 - The fixed system prompt is sent as a content block with `cache_control: { type: "ephemeral" }` (prompt caching) to cut token cost on repeated generations
 - Stream Claude responses to the UI for better perceived performance
 - Streaming routes must signal failures with `closeStreamWithError` from `lib/stream-error.ts` (in the stream's `catch`) so any error — not just Anthropic SDK errors — reliably reaches the client via `ERROR_MARKER`; the marker payload stays empty (clients show their own localized message, internals are logged server-side, never sent to the browser)
+- Generation routes must log an observability event via `recordGeneration` (`lib/generation-metrics.ts`) on both success (with the final message `usage`) and error; it records metadata only (never the user's idea or generated content) and never throws
 - Keep components small and focused; prefer composition over large monolithic components
 - No external state management library — React `useState`/`useReducer` is sufficient
 - Use Supabase server-side functions (`'use server'`) for all database operations
@@ -225,6 +228,39 @@ begin
   return query select true, 0;
 end;
 $$;
+```
+
+### Table: `generation_events`
+
+Observability for spec/backlog generations (volume, cost, error rate, latency,
+cache hit rate, model adoption). Written server-side by `recordGeneration` in
+`lib/generation-metrics.ts` after each generation. **Metadata only — never the
+user's idea or the generated content.** Clients only insert; analytics is read
+with the service role / Supabase dashboard, so there is no `select` policy.
+
+```sql
+create table generation_events (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('spec', 'backlog')),
+  model text not null,
+  locale text not null,
+  status text not null check (status in ('success', 'error')),
+  error_kind text,
+  latency_ms integer not null,
+  input_tokens integer not null default 0,
+  output_tokens integer not null default 0,
+  cache_read_tokens integer not null default 0,
+  cache_write_tokens integer not null default 0,
+  estimated_cost_usd numeric(10, 6) not null default 0,
+  created_at timestamp with time zone default now()
+);
+
+alter table generation_events enable row level security;
+
+create policy "Users can insert their own generation events"
+  on generation_events for insert with check (auth.uid() = user_id);
+-- No select policy on purpose: analytics is read via the service role / dashboard.
 ```
 
 ## Commands

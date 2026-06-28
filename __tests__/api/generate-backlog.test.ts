@@ -15,6 +15,14 @@ vi.mock("@/lib/anthropic", () => ({
             delta: { type: "text_delta", text: '{"epics":[]}' },
           };
         },
+        finalMessage: async () => ({
+          usage: {
+            input_tokens: 10,
+            output_tokens: 20,
+            cache_read_input_tokens: 0,
+            cache_creation_input_tokens: 0,
+          },
+        }),
       }),
     },
   },
@@ -23,6 +31,10 @@ vi.mock("@/lib/anthropic", () => ({
 vi.mock("@/lib/rate-limiter", () => ({
   checkRateLimit: vi.fn().mockReturnValue({ allowed: true, retryAfter: 0 }),
   getClientIp: vi.fn().mockReturnValue("127.0.0.1"),
+}));
+
+vi.mock("@/lib/generation-metrics", () => ({
+  recordGeneration: vi.fn().mockResolvedValue(undefined),
 }));
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
