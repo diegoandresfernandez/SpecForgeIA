@@ -175,6 +175,18 @@ npm run test:coverage # Coverage report (target: >80% all metrics)
 npx playwright test   # E2E smoke tests (requires dev server)
 ```
 
+## Versioning
+
+Every commit+push must include a version bump in `package.json` using **Semantic Versioning**:
+
+| Change type | Bump | Example |
+|---|---|---|
+| Docs, tests, chores, minor fixes | **patch** `x.x.X` | 1.2.0 → 1.2.1 |
+| New feature, functional improvement | **minor** `x.X.0` | 1.2.1 → 1.3.0 |
+| Breaking change, major redesign | **major** `X.0.0` | 1.3.0 → 2.0.0 |
+
+Flow: make the main commit → edit `"version"` in `package.json` → add a second commit `chore: bump version to X.X.X` → push both together.
+
 ## Auth Flow
 
 1. Unauthenticated users → redirected to `/{locale}/sign-in` by `proxy.ts`

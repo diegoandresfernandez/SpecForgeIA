@@ -233,6 +233,18 @@ Stack de testing: Vitest + happy-dom + @testing-library/react + Playwright.
 
 ---
 
+## Versionado
+
+El proyecto sigue **Semantic Versioning**. Cada commit+push incluye un bump de versión en `package.json`:
+
+| Tipo de cambio | Qué subir | Ejemplo |
+|---|---|---|
+| Docs, tests, chores, fixes menores | **patch** `x.x.X` | 1.2.0 → 1.2.1 |
+| Feature nueva, mejora funcional | **minor** `x.X.0` | 1.2.1 → 1.3.0 |
+| Breaking change, rediseño mayor | **major** `X.0.0` | 1.3.0 → 2.0.0 |
+
+---
+
 ## Deploy en Vercel
 
 1. Sube el proyecto a GitHub
