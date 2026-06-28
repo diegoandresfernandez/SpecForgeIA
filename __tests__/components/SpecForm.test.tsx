@@ -48,7 +48,10 @@ describe("SpecForm", () => {
       "/api/generate-spec",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ description: "My great app idea" }),
+        body: JSON.stringify({
+          description: "My great app idea",
+          model: "claude-sonnet-4-6",
+        }),
       }),
     );
   });

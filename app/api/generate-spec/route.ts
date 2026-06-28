@@ -4,6 +4,7 @@ import { checkRateLimit } from "@/lib/rate-limiter";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getMessages } from "@/lib/i18n/messages";
 import { normalizeLocale } from "@/lib/i18n/config";
+import { resolveModel } from "@/lib/models";
 import Anthropic from "@anthropic-ai/sdk";
 
 const SYSTEM_PROMPT_TEMPLATE = (
@@ -82,10 +83,12 @@ export async function POST(request: NextRequest) {
   }
 
   let description: string;
+  let model = resolveModel(undefined);
 
   try {
     const body = await request.json();
     description = body.description;
+    model = resolveModel(body.model);
   } catch {
     return NextResponse.json(
       {
@@ -154,9 +157,15 @@ export async function POST(request: NextRequest) {
     async start(controller) {
       try {
         const stream = anthropic.messages.stream({
-          model: "claude-sonnet-4-6",
+          model,
           max_tokens: 16000,
-          system: systemPrompt,
+          system: [
+            {
+              type: "text",
+              text: systemPrompt,
+              cache_control: { type: "ephemeral" },
+            },
+          ],
           messages: [
             {
               role: "user",

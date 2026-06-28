@@ -62,6 +62,7 @@ components/
 
 lib/
   anthropic.ts                        # Anthropic SDK client singleton
+  models.ts                           # Selectable Claude model whitelist + resolveModel guard
   validate-spec.ts                    # validateSpecStructure — guards API input
   rate-limiter.ts                     # Supabase-backed per-user rate limiter (check_rate_limit RPC)
   markdown-export.ts                  # Spec → Markdown string
@@ -104,7 +105,8 @@ TESTING.md
 - Locale-aware pages live under `app/_locale/` and are aliased to `/[locale]/` via `next.config.ts`
 - Keep API routes thin — move business logic into `lib/`
 - Use Tailwind utility classes for all styling; avoid custom CSS files
-- Use the latest Claude model (`claude-sonnet-4-6`) for spec and backlog generation
+- Model is user-selectable from a server-validated whitelist in `lib/models.ts` (default `claude-sonnet-4-6`, `claude-opus-4-8` available); API routes call `resolveModel(body.model)` so a client can never request an off-list model
+- The fixed system prompt is sent as a content block with `cache_control: { type: "ephemeral" }` (prompt caching) to cut token cost on repeated generations
 - Stream Claude responses to the UI for better perceived performance
 - Keep components small and focused; prefer composition over large monolithic components
 - No external state management library — React `useState`/`useReducer` is sufficient

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { validateSpecStructure, type Spec } from "@/lib/validate-spec";
+import { SPEC_MODELS, DEFAULT_MODEL, type SpecModelId } from "@/lib/models";
 
 interface SpecFormProps {
   onResult: (spec: Spec) => void;
@@ -20,6 +21,7 @@ export default function SpecForm({
 }: SpecFormProps) {
   const { messages: t } = useI18n();
   const [description, setDescription] = useState("");
+  const [model, setModel] = useState<SpecModelId>(DEFAULT_MODEL);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -35,7 +37,7 @@ export default function SpecForm({
       const res = await fetch("/api/generate-spec", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description }),
+        body: JSON.stringify({ description, model }),
       });
 
       if (!res.ok) {
@@ -170,6 +172,28 @@ export default function SpecForm({
           ))}
         </div>
       )}
+
+      <div className="flex items-center gap-2">
+        <label
+          htmlFor="model-select"
+          className="font-mono text-[11px] text-[var(--ink-3)] uppercase tracking-[0.08em]"
+        >
+          {t.specForm.modelLabel}
+        </label>
+        <select
+          id="model-select"
+          value={model}
+          onChange={(e) => setModel(e.target.value as SpecModelId)}
+          disabled={loading}
+          className="rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] px-2.5 py-1 text-sm text-[var(--ink-2)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          {SPEC_MODELS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label} · {t.specForm.modelTiers[m.tier]}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <button
         type="submit"

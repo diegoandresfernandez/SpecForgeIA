@@ -38,6 +38,14 @@ function makeMockSupabase(user: unknown) {
   };
 }
 
+// The route passes `system` as an array of content blocks (for cache_control).
+// This pulls out the prompt text of the first block from the latest stream call.
+function systemText(): string {
+  const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
+  const { system } = streamMock.mock.calls[0][0];
+  return Array.isArray(system) ? system[0].text : system;
+}
+
 function makeRequest(body: unknown, headers: Record<string, string> = {}) {
   return new NextRequest("http://localhost/api/generate-spec", {
     method: "POST",
@@ -127,11 +135,10 @@ describe("POST /api/generate-spec", () => {
       makeMockSupabase(MOCK_USER),
     );
     await POST(makeRequest({ description: "Build a todo app" }));
-    const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
-    const { system } = streamMock.mock.calls[0][0];
-    expect(system).toContain("Write all output");
-    expect(system).toContain("in English");
-    expect(system).toContain("'The user can' or 'The system allows'");
+    const text = systemText();
+    expect(text).toContain("Write all output");
+    expect(text).toContain("in English");
+    expect(text).toContain("'The user can' or 'The system allows'");
   });
 
   it("instructs Claude to write the spec in Spanish when lang_pref=es", async () => {
@@ -141,9 +148,50 @@ describe("POST /api/generate-spec", () => {
     const req = makeRequest({ description: "Build a todo app" });
     req.cookies.set("lang_pref", "es");
     await POST(req);
+    const text = systemText();
+    expect(text).toContain("in Spanish");
+    expect(text).toContain("'El usuario puede' or 'El sistema permite'");
+  });
+
+  it("marks the system prompt with cache_control for prompt caching", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    await POST(makeRequest({ description: "Build a todo app" }));
     const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
     const { system } = streamMock.mock.calls[0][0];
-    expect(system).toContain("in Spanish");
-    expect(system).toContain("'El usuario puede' or 'El sistema permite'");
+    expect(Array.isArray(system)).toBe(true);
+    expect(system[0].cache_control).toEqual({ type: "ephemeral" });
+  });
+
+  it("uses the default model when none is provided", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    await POST(makeRequest({ description: "Build a todo app" }));
+    const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
+    expect(streamMock.mock.calls[0][0].model).toBe("claude-sonnet-4-6");
+  });
+
+  it("uses a whitelisted model when requested", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    await POST(
+      makeRequest({ description: "Build a todo app", model: "claude-opus-4-8" }),
+    );
+    const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
+    expect(streamMock.mock.calls[0][0].model).toBe("claude-opus-4-8");
+  });
+
+  it("falls back to the default model when an unknown model is requested", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    await POST(
+      makeRequest({ description: "Build a todo app", model: "gpt-4o" }),
+    );
+    const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
+    expect(streamMock.mock.calls[0][0].model).toBe("claude-sonnet-4-6");
   });
 });
