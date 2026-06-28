@@ -38,12 +38,15 @@ app/
     generator/page.tsx                # Spec + Backlog generation interface (private)
     sign-in/[[...sign-in]]/page.tsx
     sign-up/[[...sign-up]]/page.tsx
+  admin/
+    metrics/page.tsx                  # Observability dashboard (admin-only, server component)
   api/
     generate-spec/route.ts            # POST — verifies session, streams spec via Claude
     generate-backlog/route.ts         # POST — verifies session, streams backlog via Claude
     user-locale/route.ts              # POST — persists locale (cookie + Supabase metadata)
 
 components/
+  GeneratorClient.tsx                 # Generator UI (client); receives isAdmin from the server page
   SpecForm.tsx                        # Idea input form with example chips
   SpecOutput.tsx                      # Spec viewer + copy / export (MD, PDF)
   SpecHistoryPanel.tsx                # Spec history panel (loads from Supabase)
@@ -65,6 +68,8 @@ lib/
   models.ts                           # Selectable Claude model whitelist + resolveModel guard
   pricing.ts                          # Per-model token pricing + estimateCostUsd
   generation-metrics.ts               # recordGeneration — logs each generation to generation_events
+  generation-metrics-db.ts            # computeGenerationMetrics + getGenerationMetrics (admin dashboard reads)
+  admin.ts                            # isAdminEmail — ADMIN_EMAILS allowlist gate
   validate-spec.ts                    # validateSpecStructure — guards API input
   stream-error.ts                     # ERROR_MARKER + closeStreamWithError (streaming error signalling)
   rate-limiter.ts                     # Supabase-backed per-user rate limiter (check_rate_limit RPC)
@@ -85,6 +90,7 @@ lib/
   supabase/
     client.ts                         # Browser Supabase client
     server.ts                         # Server Supabase client (Route Handlers, Server Components)
+    admin.ts                          # Service-role client (server-only, bypasses RLS)
     middleware.ts                     # Session refresh in middleware
     env.ts                            # Env var validation (throws on missing)
 
@@ -124,9 +130,13 @@ TESTING.md
 ANTHROPIC_API_KEY=                     # Required — Anthropic API key
 NEXT_PUBLIC_SUPABASE_URL=              # Required — Supabase project URL
 NEXT_PUBLIC_SUPABASE_ANON_KEY=         # Required — Supabase anon public key
+SUPABASE_SERVICE_ROLE_KEY=             # Required for /admin/metrics — reads generation_events (server-only, bypasses RLS)
+ADMIN_EMAILS=                          # Comma-separated email allowlist for /admin/metrics
 ```
 
 Set in `.env.local` for local development and in Vercel project settings for production.
+
+`SUPABASE_SERVICE_ROLE_KEY` is **server-only** — never expose it to the client (it grants full database access). `ADMIN_EMAILS` gates access to the metrics dashboard.
 
 ## Supabase Setup
 
@@ -310,6 +320,14 @@ Flow: make the main commit → edit `"version"` in `package.json` → add a seco
 - Functions in `lib/backlog-db.ts`: `saveBacklogDB`, `getBacklogBySpecIdDB`, `updateBacklogDB`, `deleteBacklogDB`
 - Backlog is generated from a spec via `/api/generate-backlog` and streamed to `BacklogOutput`
 - Exportable to GitHub Issues, Notion, Jira, ClickUp formats via `lib/backlog-export.ts`
+
+## Observability
+
+- Every spec/backlog generation is logged to the `generation_events` table via `recordGeneration` (`lib/generation-metrics.ts`) — metadata only, never user content
+- `/admin/metrics` renders the dashboard (volume, cost, error rate, latency, cache hit rate, model adoption), aggregated over the last 30 days
+- Access is gated by `isAdminEmail` (`lib/admin.ts`, `ADMIN_EMAILS` allowlist); non-admins are redirected to `/generator`
+- `/generator` is a server component that resolves `isAdmin` server-side and passes it to `GeneratorClient`, which shows a "Metrics" nav link only for admins (so `ADMIN_EMAILS` never reaches the client)
+- The page reads `generation_events` with the service-role client (`lib/supabase/admin.ts`) since the table has no client-facing select policy; aggregation lives in `computeGenerationMetrics` (`lib/generation-metrics-db.ts`)
 
 ## Testing
 

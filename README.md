@@ -82,6 +82,9 @@ Abre [http://localhost:3000](http://localhost:3000) en el navegador.
 ANTHROPIC_API_KEY=tu-api-key-aqui
 NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key-aqui
+# Solo para el dashboard /admin/metrics:
+SUPABASE_SERVICE_ROLE_KEY=tu-service-role-key   # server-only, bypassea RLS — NUNCA exponer al cliente
+ADMIN_EMAILS=admin1@ejemplo.com,admin2@ejemplo.com   # allowlist de acceso al dashboard
 ```
 
 Las claves **nunca se suben a GitHub**. El archivo `.env.local` está incluido en `.gitignore`.
@@ -266,6 +269,7 @@ SpecForgeIA/
 │   ├── page.tsx                          — Redirección → /{locale}
 │   ├── generator/page.tsx                — Redirección → /{locale}/generator
 │   ├── sign-in/ / sign-up/               — Redirecciones legacy
+│   ├── admin/metrics/page.tsx            — Dashboard de observabilidad (solo admin)
 │   ├── _locale/                          — Páginas con i18n
 │   │   ├── layout.tsx                    — I18nProvider
 │   │   ├── page.tsx                      — Home
@@ -276,6 +280,7 @@ SpecForgeIA/
 │       ├── generate-backlog/route.ts     — POST: genera backlog vía Claude
 │       └── user-locale/route.ts          — POST: persiste idioma preferido
 ├── components/
+│   ├── GeneratorClient.tsx              — UI del generador (cliente); recibe isAdmin del server
 │   ├── SpecForm.tsx                      — Formulario de entrada con chips de ejemplo
 │   ├── SpecOutput.tsx                    — Visor de spec + exportar MD/PDF
 │   ├── SpecHistoryPanel.tsx              — Panel de historial de specs
@@ -292,6 +297,8 @@ SpecForgeIA/
 │   ├── models.ts                         — Whitelist de modelos Claude + resolveModel
 │   ├── pricing.ts                        — Pricing por modelo + estimateCostUsd
 │   ├── generation-metrics.ts            — recordGeneration → tabla generation_events
+│   ├── generation-metrics-db.ts         — computeGenerationMetrics + getGenerationMetrics (dashboard)
+│   ├── admin.ts                          — isAdminEmail (allowlist ADMIN_EMAILS)
 │   ├── validate-spec.ts                  — Validación de estructura de spec
 │   ├── stream-error.ts                   — ERROR_MARKER + closeStreamWithError (errores en streaming)
 │   ├── rate-limiter.ts                   — Rate limiter por usuario (Supabase, RPC check_rate_limit)
@@ -306,6 +313,7 @@ SpecForgeIA/
 │   │   └── messages.ts                   — Diccionario EN/ES
 │   └── supabase/
 │       ├── client.ts / server.ts
+│       ├── admin.ts                       — Cliente service-role (server-only)
 │       ├── middleware.ts
 │       └── env.ts
 ├── proxy.ts                              — Auth + routing i18n (middleware)
@@ -346,7 +354,7 @@ El proyecto sigue **Semantic Versioning**. Cada commit+push incluye un bump de v
 
 1. Sube el proyecto a GitHub
 2. Importa el repo en [vercel.com](https://vercel.com)
-3. Añade variables de entorno: `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+3. Añade variables de entorno: `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (y `SUPABASE_SERVICE_ROLE_KEY` + `ADMIN_EMAILS` si usás `/admin/metrics`)
 4. Vercel detecta Next.js automáticamente — clic en Deploy
 
 Cada push a `main` dispara un nuevo deploy automáticamente.
