@@ -99,6 +99,28 @@ export type Messages = {
     exportMd: string;
     exportPdf: string;
   };
+  backlog: {
+    generateBtn: string;
+    generating: string;
+    generatingSubtitle: string;
+    title: string;
+    epic: string;
+    story: string;
+    tasks: string;
+    acceptanceCriteria: string;
+    copyJira: string;
+    copyNotion: string;
+    copyGitHub: string;
+    copyClickUp: string;
+    copied: string;
+    errorFailed: string;
+    taskTypes: {
+      frontend: string;
+      backend: string;
+      design: string;
+      testing: string;
+    };
+  };
   apiErrors: {
     rateLimit: string;
     tooLongTemplate: string;
@@ -230,6 +252,28 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       exportMd: "Export .md",
       exportPdf: "Export .pdf",
     },
+    backlog: {
+      generateBtn: "Generate backlog",
+      generating: "Generating backlog...",
+      generatingSubtitle: "We're building your backlog, this may take a few seconds.",
+      title: "Executable Backlog",
+      epic: "Epic",
+      story: "User Story",
+      tasks: "Technical Tasks",
+      acceptanceCriteria: "Acceptance Criteria",
+      copyJira: "Jira",
+      copyNotion: "Notion",
+      copyGitHub: "GitHub",
+      copyClickUp: "ClickUp",
+      copied: "Copied!",
+      errorFailed: "Could not generate the backlog. Please try again.",
+      taskTypes: {
+        frontend: "Frontend",
+        backend: "Backend",
+        design: "Design",
+        testing: "Testing",
+      },
+    },
     apiErrors: {
       rateLimit: "You generated too many specs. Please wait a moment and try again.",
       tooLongTemplate:
@@ -360,6 +404,28 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       exporting: "Exportando...",
       exportMd: "Exportar .md",
       exportPdf: "Exportar .pdf",
+    },
+    backlog: {
+      generateBtn: "Generar backlog",
+      generating: "Generando backlog...",
+      generatingSubtitle: "Estamos trabajando en tu backlog, esto puede tomar unos segundos.",
+      title: "Backlog Ejecutable",
+      epic: "Épica",
+      story: "Historia de Usuario",
+      tasks: "Tareas Técnicas",
+      acceptanceCriteria: "Criterios de Aceptación",
+      copyJira: "Jira",
+      copyNotion: "Notion",
+      copyGitHub: "GitHub",
+      copyClickUp: "ClickUp",
+      copied: "¡Copiado!",
+      errorFailed: "No se pudo generar el backlog. Por favor, intenta de nuevo.",
+      taskTypes: {
+        frontend: "Frontend",
+        backend: "Backend",
+        design: "Diseño",
+        testing: "Pruebas",
+      },
     },
     apiErrors: {
       rateLimit:
