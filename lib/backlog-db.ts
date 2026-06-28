@@ -61,6 +61,31 @@ export async function getBacklogBySpecIdDB(
   return data;
 }
 
+export async function updateBacklogDB(id: string, backlog: Backlog): Promise<BacklogEntryDB> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("User not authenticated");
+  }
+
+  const { data, error } = await supabase
+    .from("backlog_history")
+    .update({ backlog_json: backlog })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select()
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
 export async function deleteBacklogDB(id: string): Promise<void> {
   const supabase = await createSupabaseServerClient();
   const {
