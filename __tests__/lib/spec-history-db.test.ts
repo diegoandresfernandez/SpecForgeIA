@@ -9,8 +9,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   saveSpecDB,
   listSpecsDB,
-  deleteSpecDB,
+  getSpecDB,
   renameSpecDB,
+  updateSpecDB,
+  deleteSpecDB,
 } from "@/lib/spec-history-db";
 import type { Spec } from "@/lib/validate-spec";
 import type { SpecEntryDB } from "@/lib/spec-history-db";
@@ -127,23 +129,47 @@ describe("listSpecsDB", () => {
   });
 });
 
-describe("deleteSpecDB", () => {
-  it("resolves without error on success", async () => {
-    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
-      makeMockSupabase({ data: null, error: null }),
-    );
-    await expect(deleteSpecDB("entry-abc")).resolves.toBeUndefined();
+describe("getSpecDB", () => {
+  it("returns SpecEntryDB when found", async () => {
+    const builder = makeQueryBuilder({ data: MOCK_ENTRY, error: null });
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
+      from: vi.fn().mockReturnValue(builder),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    const result = await getSpecDB("entry-abc");
+    expect(result?.id).toBe("entry-abc");
   });
 
-  it("throws when Supabase returns an error", async () => {
-    const dbError = { message: "Delete failed" };
+  it("returns null when Supabase responds with PGRST116 (not found)", async () => {
+    const builder = makeQueryBuilder({ data: null, error: { code: "PGRST116", message: "row not found" } });
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
+      from: vi.fn().mockReturnValue(builder),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    const result = await getSpecDB("entry-abc");
+    expect(result).toBeNull();
+  });
+
+  it("throws when Supabase returns a non-PGRST116 error", async () => {
+    const dbError = { code: "OTHER", message: "DB error" };
     const builder = makeQueryBuilder({ data: null, error: dbError });
     const supabase = {
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
       from: vi.fn().mockReturnValue(builder),
     };
     (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
-    await expect(deleteSpecDB("entry-abc")).rejects.toMatchObject({ message: "Delete failed" });
+    await expect(getSpecDB("entry-abc")).rejects.toMatchObject({ message: "DB error" });
+  });
+
+  it("throws when user is not authenticated", async () => {
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+      from: vi.fn(),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(getSpecDB("entry-abc")).rejects.toThrow("User not authenticated");
   });
 });
 
@@ -158,5 +184,79 @@ describe("renameSpecDB", () => {
     (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
     const result = await renameSpecDB("entry-abc", "New Name");
     expect(result.project_name).toBe("New Name");
+  });
+
+  it("throws when user is not authenticated", async () => {
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+      from: vi.fn(),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(renameSpecDB("entry-abc", "New Name")).rejects.toThrow("User not authenticated");
+  });
+});
+
+describe("updateSpecDB", () => {
+  it("returns updated SpecEntryDB on success", async () => {
+    const updated = { ...MOCK_ENTRY, spec_json: SAMPLE_SPEC };
+    const builder = makeQueryBuilder({ data: updated, error: null });
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
+      from: vi.fn().mockReturnValue(builder),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    const result = await updateSpecDB("entry-abc", SAMPLE_SPEC);
+    expect(result.id).toBe("entry-abc");
+  });
+
+  it("throws when user is not authenticated", async () => {
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+      from: vi.fn(),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(updateSpecDB("entry-abc", SAMPLE_SPEC)).rejects.toThrow("User not authenticated");
+  });
+
+  it("throws when Supabase returns an error", async () => {
+    const dbError = { message: "Update failed" };
+    const builder = makeQueryBuilder({ data: null, error: dbError });
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
+      from: vi.fn().mockReturnValue(builder),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(updateSpecDB("entry-abc", SAMPLE_SPEC)).rejects.toMatchObject({
+      message: "Update failed",
+    });
+  });
+});
+
+describe("deleteSpecDB", () => {
+  it("resolves without error on success", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase({ data: null, error: null }),
+    );
+    await expect(deleteSpecDB("entry-abc")).resolves.toBeUndefined();
+  });
+
+  it("throws when user is not authenticated", async () => {
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+      from: vi.fn(),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(deleteSpecDB("entry-abc")).rejects.toThrow("User not authenticated");
+  });
+
+  it("throws when Supabase returns an error", async () => {
+    const dbError = { message: "Delete failed" };
+    const builder = makeQueryBuilder({ data: null, error: dbError });
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
+      from: vi.fn().mockReturnValue(builder),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(deleteSpecDB("entry-abc")).rejects.toMatchObject({ message: "Delete failed" });
   });
 });

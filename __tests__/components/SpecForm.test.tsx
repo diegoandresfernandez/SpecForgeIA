@@ -96,4 +96,108 @@ describe("SpecForm", () => {
       expect(screen.getByText(t.specForm.errorUnexpected)).toBeInTheDocument(),
     );
   });
+
+  it("fills the textarea when an example idea chip is clicked", async () => {
+    const user = userEvent.setup();
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: "x" }),
+    });
+    renderWithI18n(<SpecForm onResult={vi.fn()} />);
+    const exampleBtn = screen.getAllByRole("button", { name: t.specForm.exampleIdeas[0].label })[0];
+    await user.click(exampleBtn);
+    expect(screen.getByRole("textbox")).toHaveValue(t.specForm.exampleIdeas[0].text);
+  });
+
+  it("shows errorServer when fetch itself throws", async () => {
+    const user = userEvent.setup();
+    (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("Network down"));
+    renderWithI18n(<SpecForm onResult={vi.fn()} />);
+    await user.type(screen.getByRole("textbox"), "My app");
+    await user.click(screen.getByRole("button", { name: new RegExp(t.specForm.submit, "i") }));
+    await waitFor(() =>
+      expect(screen.getByText(t.specForm.errorServer)).toBeInTheDocument(),
+    );
+  });
+
+  it("shows errorConnectionLost when the stream reader throws", async () => {
+    const user = userEvent.setup();
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ok: true,
+      body: {
+        getReader: () => ({
+          read: vi.fn().mockRejectedValueOnce(new Error("Stream interrupted")),
+        }),
+      },
+    });
+    renderWithI18n(<SpecForm onResult={vi.fn()} />);
+    await user.type(screen.getByRole("textbox"), "My app");
+    await user.click(screen.getByRole("button", { name: new RegExp(t.specForm.submit, "i") }));
+    await waitFor(() =>
+      expect(screen.getByText(t.specForm.errorConnectionLost)).toBeInTheDocument(),
+    );
+  });
+
+  it("shows errorGenerationFailed when stream contains __ERROR__ marker", async () => {
+    const user = userEvent.setup();
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode("\n\n__ERROR__:Claude API error"));
+        controller.close();
+      },
+    });
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ok: true,
+      body: stream,
+    });
+    renderWithI18n(<SpecForm onResult={vi.fn()} />);
+    await user.type(screen.getByRole("textbox"), "My app");
+    await user.click(screen.getByRole("button", { name: new RegExp(t.specForm.submit, "i") }));
+    await waitFor(() =>
+      expect(screen.getByText(t.specForm.errorGenerationFailed)).toBeInTheDocument(),
+    );
+  });
+
+  it("shows errorGenerationFailed when stream returns invalid JSON", async () => {
+    const user = userEvent.setup();
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode("not-valid-json"));
+        controller.close();
+      },
+    });
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ok: true,
+      body: stream,
+    });
+    renderWithI18n(<SpecForm onResult={vi.fn()} />);
+    await user.type(screen.getByRole("textbox"), "My app");
+    await user.click(screen.getByRole("button", { name: new RegExp(t.specForm.submit, "i") }));
+    await waitFor(() =>
+      expect(screen.getByText(t.specForm.errorGenerationFailed)).toBeInTheDocument(),
+    );
+  });
+
+  it("shows errorGenerationFailed when stream returns JSON that fails spec validation", async () => {
+    const user = userEvent.setup();
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode('{"invalid": true}'));
+        controller.close();
+      },
+    });
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ok: true,
+      body: stream,
+    });
+    renderWithI18n(<SpecForm onResult={vi.fn()} />);
+    await user.type(screen.getByRole("textbox"), "My app");
+    await user.click(screen.getByRole("button", { name: new RegExp(t.specForm.submit, "i") }));
+    await waitFor(() =>
+      expect(screen.getByText(t.specForm.errorGenerationFailed)).toBeInTheDocument(),
+    );
+  });
 });

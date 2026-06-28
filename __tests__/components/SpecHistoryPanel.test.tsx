@@ -124,4 +124,65 @@ describe("SpecHistoryPanel", () => {
       expect(screen.getByText("Network error")).toBeInTheDocument(),
     );
   });
+
+  it("shows delete error message when deleteSpecDB throws", async () => {
+    const user = userEvent.setup();
+    (listSpecsDB as ReturnType<typeof vi.fn>).mockResolvedValue([MOCK_ENTRY]);
+    (deleteSpecDB as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error("Delete network error"),
+    );
+    renderWithI18n(<SpecHistoryPanel {...DEFAULT_PROPS} />);
+    await screen.findByText("My Awesome App");
+    const deleteBtn = screen.getAllByRole("button", { name: t.history.delete })[0];
+    await user.click(deleteBtn);
+    await waitFor(() =>
+      expect(screen.getByText("Delete network error")).toBeInTheDocument(),
+    );
+  });
+
+  it("collapses the panel when the toggle button is clicked", async () => {
+    const user = userEvent.setup();
+    (listSpecsDB as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    renderWithI18n(<SpecHistoryPanel {...DEFAULT_PROPS} />);
+    // Panel is open by default — title is visible
+    await waitFor(() =>
+      expect(screen.getByText(t.history.title)).toBeInTheDocument(),
+    );
+    const toggleBtn = screen.getByRole("button", {
+      name: new RegExp(t.history.collapse, "i"),
+    });
+    await user.click(toggleBtn);
+    // After collapse the title should be gone
+    expect(screen.queryByText(t.history.title)).not.toBeInTheDocument();
+  });
+
+  it("shows 'X hours ago' for entries created a few hours ago", async () => {
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    const oldEntry = { ...MOCK_ENTRY, created_at: twoHoursAgo };
+    (listSpecsDB as ReturnType<typeof vi.fn>).mockResolvedValue([oldEntry]);
+    renderWithI18n(<SpecHistoryPanel {...DEFAULT_PROPS} />);
+    await screen.findByText("My Awesome App");
+    // The date label should contain the "hoursAgo" suffix
+    expect(screen.getByText(new RegExp(t.history.hoursAgo))).toBeInTheDocument();
+  });
+
+  it("shows 'X days ago' for entries created a few days ago", async () => {
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    const oldEntry = { ...MOCK_ENTRY, created_at: threeDaysAgo };
+    (listSpecsDB as ReturnType<typeof vi.fn>).mockResolvedValue([oldEntry]);
+    renderWithI18n(<SpecHistoryPanel {...DEFAULT_PROPS} />);
+    await screen.findByText("My Awesome App");
+    expect(screen.getByText(new RegExp(t.history.daysAgo))).toBeInTheDocument();
+  });
+
+  it("shows locale date for entries older than 7 days", async () => {
+    const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+    const oldEntry = { ...MOCK_ENTRY, created_at: tenDaysAgo };
+    (listSpecsDB as ReturnType<typeof vi.fn>).mockResolvedValue([oldEntry]);
+    renderWithI18n(<SpecHistoryPanel {...DEFAULT_PROPS} />);
+    await screen.findByText("My Awesome App");
+    // Should show a localeDateString like "6/18/2026" — just check neither hoursAgo nor daysAgo
+    expect(screen.queryByText(new RegExp(t.history.hoursAgo))).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(t.history.daysAgo))).not.toBeInTheDocument();
+  });
 });

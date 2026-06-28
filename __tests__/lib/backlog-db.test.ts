@@ -5,7 +5,12 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { saveBacklogDB, getBacklogBySpecIdDB, deleteBacklogDB } from "@/lib/backlog-db";
+import {
+  saveBacklogDB,
+  getBacklogBySpecIdDB,
+  updateBacklogDB,
+  deleteBacklogDB,
+} from "@/lib/backlog-db";
 import type { Backlog, BacklogEntryDB } from "@/lib/backlog-types";
 
 const MOCK_USER = { id: "user-123" };
@@ -128,6 +133,55 @@ describe("getBacklogBySpecIdDB", () => {
     (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
     await expect(getBacklogBySpecIdDB("spec-abc")).rejects.toThrow("User not authenticated");
   });
+
+  it("throws when Supabase returns an error", async () => {
+    const dbError = { message: "Query failed" };
+    const builder = makeQueryBuilder({ data: null, error: dbError });
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
+      from: vi.fn().mockReturnValue(builder),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(getBacklogBySpecIdDB("spec-abc")).rejects.toMatchObject({ message: "Query failed" });
+  });
+});
+
+describe("updateBacklogDB", () => {
+  it("returns updated BacklogEntryDB on success", async () => {
+    const updated = { ...MOCK_ENTRY, backlog_json: SAMPLE_BACKLOG };
+    const builder = makeQueryBuilder({ data: updated, error: null });
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
+      from: vi.fn().mockReturnValue(builder),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    const result = await updateBacklogDB("bl-123", SAMPLE_BACKLOG);
+    expect(result.id).toBe("bl-123");
+  });
+
+  it("throws when user is not authenticated", async () => {
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+      from: vi.fn(),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(updateBacklogDB("bl-123", SAMPLE_BACKLOG)).rejects.toThrow(
+      "User not authenticated",
+    );
+  });
+
+  it("throws when Supabase returns an error", async () => {
+    const dbError = { message: "Update failed" };
+    const builder = makeQueryBuilder({ data: null, error: dbError });
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: MOCK_USER } }) },
+      from: vi.fn().mockReturnValue(builder),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(updateBacklogDB("bl-123", SAMPLE_BACKLOG)).rejects.toMatchObject({
+      message: "Update failed",
+    });
+  });
 });
 
 describe("deleteBacklogDB", () => {
@@ -136,6 +190,15 @@ describe("deleteBacklogDB", () => {
       makeMockSupabase({ data: null, error: null }),
     );
     await expect(deleteBacklogDB("bl-123")).resolves.toBeUndefined();
+  });
+
+  it("throws when user is not authenticated", async () => {
+    const supabase = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+      from: vi.fn(),
+    };
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(supabase);
+    await expect(deleteBacklogDB("bl-123")).rejects.toThrow("User not authenticated");
   });
 
   it("throws when Supabase returns an error", async () => {
