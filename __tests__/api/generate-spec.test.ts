@@ -194,4 +194,29 @@ describe("POST /api/generate-spec", () => {
     const streamMock = anthropic.messages.stream as ReturnType<typeof vi.fn>;
     expect(streamMock.mock.calls[0][0].model).toBe("claude-sonnet-4-6");
   });
+
+  it("notifies the client via the error marker when the stream throws mid-generation", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    (anthropic.messages.stream as ReturnType<typeof vi.fn>).mockReturnValueOnce({
+      async *[Symbol.asyncIterator]() {
+        yield {
+          type: "content_block_delta",
+          delta: { type: "text_delta", text: '{"vision":"par' },
+        };
+        throw new Error("unexpected internal failure");
+      },
+    });
+
+    const res = await POST(makeRequest({ description: "Build a todo app" }));
+    const text = await res.text();
+
+    // Client is reliably told it failed, even for a non-Anthropic error...
+    expect(text).toContain("__ERROR__:");
+    // ...and the internal error detail is never leaked to the browser.
+    expect(text).not.toContain("unexpected internal failure");
+    errSpy.mockRestore();
+  });
 });

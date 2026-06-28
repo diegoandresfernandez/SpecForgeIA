@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getMessages } from "@/lib/i18n/messages";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { resolveModel } from "@/lib/models";
-import Anthropic from "@anthropic-ai/sdk";
+import { closeStreamWithError } from "@/lib/stream-error";
 
 const SYSTEM_PROMPT_TEMPLATE = (
   localeInstruction: string,
@@ -185,17 +185,7 @@ export async function POST(request: NextRequest) {
 
         controller.close();
       } catch (error) {
-        if (
-          error instanceof Anthropic.AuthenticationError ||
-          error instanceof Anthropic.RateLimitError ||
-          error instanceof Anthropic.APIError
-        ) {
-          // Signal a structured error through the stream so the client can display it
-          controller.enqueue(
-            encoder.encode(`\n\n__ERROR__:${(error as Error).message}`),
-          );
-        }
-        controller.close();
+        closeStreamWithError(controller, encoder, "generate-spec", error);
       }
     },
   });
