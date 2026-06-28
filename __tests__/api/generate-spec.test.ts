@@ -1,0 +1,123 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: vi.fn(),
+}));
+
+vi.mock("@/lib/anthropic", () => ({
+  anthropic: {
+    messages: {
+      stream: vi.fn().mockReturnValue({
+        async *[Symbol.asyncIterator]() {
+          yield {
+            type: "content_block_delta",
+            delta: { type: "text_delta", text: '{"vision":"v"}' },
+          };
+        },
+      }),
+    },
+  },
+}));
+
+vi.mock("@/lib/rate-limiter", () => ({
+  checkRateLimit: vi.fn().mockReturnValue({ allowed: true, retryAfter: 0 }),
+  getClientIp: vi.fn().mockReturnValue("127.0.0.1"),
+}));
+
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { checkRateLimit } from "@/lib/rate-limiter";
+import { POST } from "@/app/api/generate-spec/route";
+
+const MOCK_USER = { id: "user-abc" };
+
+function makeMockSupabase(user: unknown) {
+  return {
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) },
+  };
+}
+
+function makeRequest(body: unknown, headers: Record<string, string> = {}) {
+  return new NextRequest("http://localhost/api/generate-spec", {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  (checkRateLimit as ReturnType<typeof vi.fn>).mockReturnValue({
+    allowed: true,
+    retryAfter: 0,
+  });
+});
+
+describe("POST /api/generate-spec", () => {
+  it("returns 401 when user is not authenticated", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(null),
+    );
+    const res = await POST(makeRequest({ description: "My app" }));
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 429 when rate limit is exceeded", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    (checkRateLimit as ReturnType<typeof vi.fn>).mockReturnValueOnce({
+      allowed: false,
+      retryAfter: 30,
+    });
+    const res = await POST(makeRequest({ description: "My app" }));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("30");
+  });
+
+  it("returns 400 when description is missing", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    const res = await POST(makeRequest({}));
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 400 when description is empty string", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    const res = await POST(makeRequest({ description: "" }));
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 400 when description exceeds 2000 characters", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    const res = await POST(makeRequest({ description: "a".repeat(2001) }));
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 400 when body is invalid JSON", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    const req = new NextRequest("http://localhost/api/generate-spec", {
+      method: "POST",
+      body: "not-json",
+      headers: { "Content-Type": "application/json" },
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 200 with streaming body for a valid request", async () => {
+    (createSupabaseServerClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeMockSupabase(MOCK_USER),
+    );
+    const res = await POST(makeRequest({ description: "Build a todo app" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/plain");
+  });
+});
