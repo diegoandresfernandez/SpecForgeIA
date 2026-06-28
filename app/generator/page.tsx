@@ -152,7 +152,7 @@ export default function GeneratorPage() {
 
             {spec && (
               <div ref={outputRef} className="mt-10">
-                <SpecOutput spec={spec} onReset={handleReset} />
+                <SpecOutput spec={spec} specId={currentSpecId ?? undefined} onReset={handleReset} />
               </div>
             )}
           </div>

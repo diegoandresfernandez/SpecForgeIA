@@ -1,13 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { downloadMarkdown } from "@/lib/markdown-export";
 import { downloadPDF } from "@/lib/pdf-export";
 import type { Spec } from "@/lib/validate-spec";
+import { isValidBacklog, type Backlog } from "@/lib/backlog-types";
+import { saveBacklogDB, getBacklogBySpecIdDB } from "@/lib/backlog-db";
+import BacklogOutput from "@/components/BacklogOutput";
 
 interface SpecOutputProps {
   spec: Spec;
+  specId?: string;
   onReset: () => void;
 }
 
@@ -143,16 +147,89 @@ function ExportChip({
   );
 }
 
-export default function SpecOutput({ spec, onReset }: SpecOutputProps) {
+export default function SpecOutput({ spec, specId, onReset }: SpecOutputProps) {
   const [visible, setVisible] = useState(false);
   const [exportingMd, setExportingMd] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [backlog, setBacklog] = useState<Backlog | null>(null);
+  const [backlogState, setBacklogState] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [backlogError, setBacklogError] = useState<string | null>(null);
   const { messages: t } = useI18n();
+  const backlogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (backlogState === "loading" && backlogRef.current) {
+      backlogRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [backlogState]);
 
   useEffect(() => {
     const timer = setTimeout(() => setVisible(true), 50);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    setBacklog(null);
+    setBacklogState("idle");
+    setBacklogError(null);
+    if (!specId) return;
+    getBacklogBySpecIdDB(specId)
+      .then((entry) => {
+        if (entry) {
+          setBacklog(entry.backlog_json);
+          setBacklogState("done");
+        }
+      })
+      .catch(() => {});
+  }, [specId]);
+
+  async function handleGenerateBacklog() {
+    setBacklogState("loading");
+    setBacklogError(null);
+    try {
+      const response = await fetch("/api/generate-backlog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spec }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error((errData as { error?: string }).error ?? t.backlog.errorFailed);
+      }
+
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let accumulated = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        accumulated += decoder.decode(value, { stream: true });
+      }
+
+      if (accumulated.includes("__ERROR__:")) {
+        const msg = accumulated.split("__ERROR__:")[1]?.trim();
+        throw new Error(msg || t.backlog.errorFailed);
+      }
+
+      const parsed: unknown = JSON.parse(accumulated.trim());
+      if (!isValidBacklog(parsed)) {
+        throw new Error(t.backlog.errorFailed);
+      }
+
+      setBacklog(parsed);
+
+      if (specId) {
+        saveBacklogDB(specId, parsed).catch(() => {});
+      }
+
+      setBacklogState("done");
+    } catch (err) {
+      setBacklogError(err instanceof Error ? err.message : t.backlog.errorFailed);
+      setBacklogState("error");
+    }
+  }
 
   function handleExportMd() {
     setExportingMd(true);
@@ -187,6 +264,11 @@ export default function SpecOutput({ spec, onReset }: SpecOutputProps) {
           <CopyButton spec={spec} />
           <ExportChip label=".md" onExport={handleExportMd} exporting={exportingMd} />
           <ExportChip label=".pdf" onExport={handleExportPdf} exporting={exportingPdf} />
+          <ExportChip
+            label={backlogState === "loading" ? t.backlog.generating : backlogState === "done" ? "Backlog ✓" : t.backlog.generateBtn}
+            onExport={handleGenerateBacklog}
+            exporting={backlogState === "loading"}
+          />
           <button
             onClick={onReset}
             className="flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:bg-[var(--surface-2)] focus:outline-none transition-colors"
@@ -367,6 +449,50 @@ export default function SpecOutput({ spec, onReset }: SpecOutputProps) {
           </div>
         )}
       </section>
+
+      {/* 7. Backlog */}
+      <div ref={backlogRef}>
+        {backlogState === "loading" && (
+          <div className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6" style={{ boxShadow: "var(--shadow-sm)" }}>
+            <div className="flex items-center gap-2 mb-4">
+              <span className="font-mono text-[11px] text-[var(--accent)]">07</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-3)]">
+                {t.backlog.title}
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 mb-6">
+              <svg
+                className="h-4 w-4 flex-shrink-0 animate-spin text-[var(--accent)]"
+                fill="none"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              <p className="text-sm font-medium text-[var(--ink)]">{t.backlog.generatingSubtitle ?? t.backlog.generating}</p>
+            </div>
+            <div className="flex flex-col gap-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="rounded-[14px] border border-[var(--border)] bg-[var(--surface-3)] h-14 animate-pulse" />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {backlogState === "error" && backlogError && (
+          <div className="rounded-[18px] border border-[var(--border)] bg-[var(--bad-soft)] p-5 flex items-center gap-3">
+            <svg className="h-5 w-5 flex-shrink-0 text-[var(--bad)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p className="text-sm text-[var(--bad)]">{backlogError}</p>
+          </div>
+        )}
+
+        {backlogState === "done" && backlog && (
+          <BacklogOutput backlog={backlog} />
+        )}
+      </div>
     </div>
   );
 }
