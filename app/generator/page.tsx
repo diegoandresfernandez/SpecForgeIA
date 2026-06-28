@@ -67,11 +67,6 @@ export default function GeneratorPage() {
     setIsStreaming(false);
   }
 
-  function handleSpecUpdated(updated: Spec) {
-    setSpec(updated);
-    setHistoryRefresh((v) => v + 1);
-  }
-
   function handleDeleteHistory(id: string) {
     setHistoryRefresh((v) => v + 1);
     if (currentSpecId === id) {
@@ -157,7 +152,7 @@ export default function GeneratorPage() {
 
             {spec && (
               <div ref={outputRef} className="mt-10">
-                <SpecOutput spec={spec} specId={currentSpecId ?? undefined} onReset={handleReset} onSpecUpdated={handleSpecUpdated} />
+                <SpecOutput spec={spec} specId={currentSpecId ?? undefined} onReset={handleReset} />
               </div>
             )}
           </div>

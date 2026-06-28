@@ -121,31 +121,6 @@ export async function renameSpecDB(
   return data;
 }
 
-export async function updateSpecDB(id: string, spec: Spec): Promise<SpecEntryDB> {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error("User not authenticated");
-  }
-
-  const { data, error } = await supabase
-    .from("spec_history")
-    .update({ spec_json: spec, project_name: deriveProjectName(spec.vision) })
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .select()
-    .single();
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
-}
-
 export async function deleteSpecDB(id: string): Promise<void> {
   const supabase = await createSupabaseServerClient();
   const {
