@@ -98,12 +98,19 @@ export type Messages = {
     exporting: string;
     exportMd: string;
     exportPdf: string;
+    edit: string;
+    save: string;
+    cancel: string;
+    saving: string;
+    addItem: string;
+    removeItem: string;
   };
   backlog: {
     generateBtn: string;
     generating: string;
     generatingSubtitle: string;
     title: string;
+    edit: string;
     epic: string;
     story: string;
     tasks: string;
@@ -251,12 +258,19 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       exporting: "Exporting...",
       exportMd: "Export .md",
       exportPdf: "Export .pdf",
+      edit: "Edit",
+      save: "Save",
+      cancel: "Cancel",
+      saving: "Saving...",
+      addItem: "Add item",
+      removeItem: "Remove",
     },
     backlog: {
       generateBtn: "Generate backlog",
       generating: "Generating backlog...",
       generatingSubtitle: "We're building your backlog, this may take a few seconds.",
       title: "Executable Backlog",
+      edit: "Edit backlog",
       epic: "Epic",
       story: "User Story",
       tasks: "Technical Tasks",
@@ -404,12 +418,19 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       exporting: "Exportando...",
       exportMd: "Exportar .md",
       exportPdf: "Exportar .pdf",
+      edit: "Editar",
+      save: "Guardar",
+      cancel: "Cancelar",
+      saving: "Guardando...",
+      addItem: "Agregar",
+      removeItem: "Quitar",
     },
     backlog: {
       generateBtn: "Generar backlog",
       generating: "Generando backlog...",
       generatingSubtitle: "Estamos trabajando en tu backlog, esto puede tomar unos segundos.",
       title: "Backlog Ejecutable",
+      edit: "Editar backlog",
       epic: "Épica",
       story: "Historia de Usuario",
       tasks: "Tareas Técnicas",
