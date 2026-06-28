@@ -2,7 +2,7 @@
 
 ## Vision
 
-AI Spec Forge converts any product idea into a complete technical specification in minutes, so entrepreneurs can start development without spending weeks on documentation.
+AI Spec Forge converts any product idea into a complete technical specification in minutes, so entrepreneurs can start development without spending weeks on documentation. It also generates a structured product backlog (epics → stories → tasks) linked to each spec.
 
 ## Tech Stack
 
@@ -10,55 +10,106 @@ AI Spec Forge converts any product idea into a complete technical specification 
 - **Backend**: Next.js API Routes
 - **AI**: Anthropic SDK (Claude)
 - **Auth**: Supabase Auth (email/password)
-- **Database**: Supabase (spec history per user)
+- **Database**: Supabase (spec history + backlog history per user)
 - **Deploy**: Vercel
 
 ## Key Constraints
 
 - **Authentication**: Supabase Auth (not public) — all users must sign up / sign in
-- **Database**: Supabase — stores spec history per user with Row Level Security (RLS)
+- **Database**: Supabase — stores spec history and backlog history per user with Row Level Security (RLS)
 - **All code written in English**: variable names, comments, functions, files
 - **Spec generation**: Always produces the same 6-section structure (vision, users, features, flows, architecture, requirements)
+- **Backlog generation**: Always produces epics → stories → tasks structure, linked to a spec by `spec_id`
+- **i18n**: Routes are locale-prefixed (`/en/...`, `/es/...`). Active locales: `en`, `es`. Handled in `proxy.ts`.
+- **Rate limiting**: API routes are protected by `lib/rate-limiter.ts` (in-memory, per-IP)
 
 ## Project Structure
 
-Standard Next.js App Router layout:
-
 ```
 app/
-  page.tsx                    # Landing page (public, redirects based on session)
-  layout.tsx                  # Root layout (no auth provider)
-  sign-in/[[...sign-in]]/     # Email/password login
-  sign-up/[[...sign-up]]/     # Email/password registration
-  generator/
-    page.tsx                  # Spec generation interface (private)
+  layout.tsx                          # Root layout (sets HTML lang from cookie)
+  page.tsx                            # Legacy redirect → /{locale}
+  generator/page.tsx                  # Legacy redirect → /{locale}/generator
+  sign-in/[[...sign-in]]/page.tsx     # Legacy redirect
+  sign-up/[[...sign-up]]/page.tsx     # Legacy redirect
+  _locale/                            # Locale-aware pages (served at /[locale]/...)
+    layout.tsx                        # I18nProvider wrapper
+    page.tsx                          # Landing / home
+    generator/page.tsx                # Spec + Backlog generation interface (private)
+    sign-in/[[...sign-in]]/page.tsx
+    sign-up/[[...sign-up]]/page.tsx
   api/
-    generate-spec/
-      route.ts                # POST endpoint — verifies session, calls Claude
-components/                   # Reusable React components
-  SpecForm.tsx
-  SpecOutput.tsx
-  SpecHistoryPanel.tsx        # Async loading from Supabase DB
+    generate-spec/route.ts            # POST — verifies session, streams spec via Claude
+    generate-backlog/route.ts         # POST — verifies session, streams backlog via Claude
+    user-locale/route.ts              # POST — persists locale (cookie + Supabase metadata)
+
+components/
+  SpecForm.tsx                        # Idea input form with example chips
+  SpecOutput.tsx                      # Spec viewer + copy / export (MD, PDF)
+  SpecHistoryPanel.tsx                # Spec history panel (loads from Supabase)
+  SpecSkeleton.tsx                    # Loading skeleton for spec output
+  BacklogOutput.tsx                   # Backlog viewer + export (GitHub/Notion/Jira/ClickUp)
+  ThemeToggle.tsx                     # Dark / light mode toggle
+  spec-editor/                        # Inline spec editing (in progress)
+    FeaturesEditor.tsx
+    FlowsEditor.tsx
+    SpecSectionHeader.tsx
+  backlog-editor/
+    BacklogEditor.tsx                 # Inline backlog editing (in progress)
+  i18n/
+    I18nProvider.tsx                  # React context + useI18n hook
+    LanguageSelector.tsx              # Locale switcher (cookie + API)
+
 lib/
-  anthropic.ts                # Anthropic SDK client
-  spec-history-db.ts          # Server actions for CRUD on Supabase
+  anthropic.ts                        # Anthropic SDK client singleton
+  validate-spec.ts                    # validateSpecStructure — guards API input
+  rate-limiter.ts                     # In-memory per-IP rate limiter
+  markdown-export.ts                  # Spec → Markdown string
+  pdf-export.ts                       # Spec → PDF (browser, uses jsPDF)
+  spec-history-db.ts                  # Server actions: saveSpecDB, listSpecsDB,
+                                      #   getSpecDB, renameSpecDB, updateSpecDB, deleteSpecDB
+  spec-history.ts                     # Legacy localStorage history (superseded by DB)
+  backlog-db.ts                       # Server actions: saveBacklogDB,
+                                      #   getBacklogBySpecIdDB, updateBacklogDB, deleteBacklogDB
+  backlog-types.ts                    # Backlog / BacklogEpic / BacklogStory / BacklogTask
+                                      #   types + isValidBacklog guard
+  backlog-export.ts                   # Backlog → GitHub / Notion / Jira / ClickUp format
+  i18n/
+    config.ts                         # Locale list, normalizeLocale, routing helpers
+    messages.ts                       # EN/ES string dictionary
+    server-locale.ts                  # Server-side locale resolution
   supabase/
-    client.ts                 # Browser client
-    server.ts                 # Server client (Route Handlers, Server Components)
-    middleware.ts             # Session update in middleware
-    env.ts                    # Environment validation
+    client.ts                         # Browser Supabase client
+    server.ts                         # Server Supabase client (Route Handlers, Server Components)
+    middleware.ts                     # Session refresh in middleware
+    env.ts                            # Env var validation (throws on missing)
+
+proxy.ts                              # Auth protection + i18n locale routing (runs as middleware)
+
+__tests__/                            # Vitest unit / integration tests (148 tests, >80% coverage)
+  api/
+  components/
+  lib/
+e2e/                                  # Playwright smoke tests
+test/helpers/i18n-wrapper.tsx         # renderWithI18n() shared helper
+vitest.config.ts
+vitest.setup.ts
+playwright.config.ts
+TESTING.md
 ```
 
 ## Development Guidelines
 
 - Use the App Router (`app/` directory), not the Pages Router
+- Locale-aware pages live under `app/_locale/` and are aliased to `/[locale]/` via `next.config.ts`
 - Keep API routes thin — move business logic into `lib/`
 - Use Tailwind utility classes for all styling; avoid custom CSS files
-- Use the latest Claude model (`claude-sonnet-4-6` or `claude-opus-4-6`) for spec generation
-- Stream Claude responses to the UI when possible for better perceived performance
+- Use the latest Claude model (`claude-sonnet-4-6`) for spec and backlog generation
+- Stream Claude responses to the UI for better perceived performance
 - Keep components small and focused; prefer composition over large monolithic components
 - No external state management library — React `useState`/`useReducer` is sufficient
-- Use Supabase server-side functions (`'use server'`) for database operations
+- Use Supabase server-side functions (`'use server'`) for all database operations
+- All new API routes must call `checkRateLimit` from `lib/rate-limiter.ts` before processing
 
 ## Environment Variables
 
@@ -72,7 +123,7 @@ Set in `.env.local` for local development and in Vercel project settings for pro
 
 ## Supabase Setup
 
-### Required table: `spec_history`
+### Table: `spec_history`
 
 ```sql
 create table spec_history (
@@ -84,47 +135,74 @@ create table spec_history (
   updated_at timestamp with time zone default now()
 );
 
--- Row Level Security (RLS)
 alter table spec_history enable row level security;
 
-create policy "Users can view their own specs"
-  on spec_history for select
-  using (auth.uid() = user_id);
+create policy "Users can view their own specs"   on spec_history for select using (auth.uid() = user_id);
+create policy "Users can insert their own specs" on spec_history for insert with check (auth.uid() = user_id);
+create policy "Users can update their own specs" on spec_history for update using (auth.uid() = user_id);
+create policy "Users can delete their own specs" on spec_history for delete using (auth.uid() = user_id);
+```
 
-create policy "Users can insert their own specs"
-  on spec_history for insert
-  with check (auth.uid() = user_id);
+### Table: `backlog_history`
 
-create policy "Users can delete their own specs"
-  on spec_history for delete
-  using (auth.uid() = user_id);
+```sql
+create table backlog_history (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  spec_id uuid references spec_history(id) on delete set null,
+  backlog_json jsonb not null,
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now()
+);
 
-create policy "Users can update their own specs"
-  on spec_history for update
-  using (auth.uid() = user_id);
+alter table backlog_history enable row level security;
+
+create policy "Users can view their own backlogs"   on backlog_history for select using (auth.uid() = user_id);
+create policy "Users can insert their own backlogs" on backlog_history for insert with check (auth.uid() = user_id);
+create policy "Users can update their own backlogs" on backlog_history for update using (auth.uid() = user_id);
+create policy "Users can delete their own backlogs" on backlog_history for delete using (auth.uid() = user_id);
 ```
 
 ## Commands
 
 ```bash
-npm run dev      # Start development server
-npm run build    # Production build
-npm run lint     # Run ESLint
+npm run dev           # Start development server
+npm run build         # Production build
+npm run lint          # Run ESLint
+npm test              # Run unit tests (Vitest, 148 tests)
+npm run test:watch    # Watch mode
+npm run test:coverage # Coverage report (target: >80% all metrics)
+npx playwright test   # E2E smoke tests (requires dev server)
 ```
 
 ## Auth Flow
 
-1. Unauthenticated users → redirected to `/sign-in` by middleware
-2. `/sign-in` and `/sign-up` are public routes
-3. Authenticated users → redirected to `/generator` from `/`
-4. All other routes require active session (middleware + protected pages)
+1. Unauthenticated users → redirected to `/{locale}/sign-in` by `proxy.ts`
+2. `/{locale}/sign-in` and `/{locale}/sign-up` are public routes
+3. Authenticated users → redirected to `/{locale}/generator` from `/{locale}`
+4. All other routes require active session (`proxy.ts` + protected pages)
 5. API endpoints verify `user` from Supabase session before processing
-6. Logout → clears session, redirects to `/sign-in`
+6. Logout → clears session, redirects to `/{locale}/sign-in`
 
-## Historial de specs
+## Spec History
 
-- Stored per-user in Supabase `spec_history` table
-- RLS ensures users only see/edit/delete their own specs
-- Loaded async in `SpecHistoryPanel` component via `listSpecsDB()`
+- Stored per-user in Supabase `spec_history` table with RLS
+- Functions in `lib/spec-history-db.ts`: `saveSpecDB`, `listSpecsDB`, `getSpecDB`, `renameSpecDB`, `updateSpecDB`, `deleteSpecDB`
+- Panel loads async in `SpecHistoryPanel` via `listSpecsDB()`
 - New specs saved immediately after Claude generation via `saveSpecDB()`
-- Deleted specs removed from DB and UI via `deleteSpecDB()`
+- Specs can be renamed inline via `renameSpecDB()` and edited via `updateSpecDB()`
+
+## Backlog History
+
+- Stored per-user in Supabase `backlog_history` table with RLS, linked to a spec via `spec_id`
+- Functions in `lib/backlog-db.ts`: `saveBacklogDB`, `getBacklogBySpecIdDB`, `updateBacklogDB`, `deleteBacklogDB`
+- Backlog is generated from a spec via `/api/generate-backlog` and streamed to `BacklogOutput`
+- Exportable to GitHub Issues, Notion, Jira, ClickUp formats via `lib/backlog-export.ts`
+
+## Testing
+
+- **Runner**: Vitest 4.x + happy-dom (jsdom@27 breaks on Node 20 due to ESM/CJS conflict with `@csstools/css-calc`)
+- **`"type": "module"`** in `package.json` is required for Vitest 4.x config loading
+- **Supabase mock**: always mock `@/lib/supabase/server` (not `@supabase/ssr`) to avoid importing `next/headers`
+- **Coverage**: 148 tests, 94% statements, 87% branches, 97% functions, 95% lines
+- See `TESTING.md` for full mock patterns and test organization
