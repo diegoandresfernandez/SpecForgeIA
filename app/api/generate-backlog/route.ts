@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getMessages } from "@/lib/i18n/messages";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { validateSpecStructure } from "@/lib/validate-spec";
+import { resolveModel } from "@/lib/models";
 import Anthropic from "@anthropic-ai/sdk";
 
 const SYSTEM_PROMPT_TEMPLATE = (localeInstruction: string) => `You are a senior project manager. Your ONLY task is to generate an executable development backlog from a technical specification.
@@ -69,10 +70,12 @@ export async function POST(request: NextRequest) {
   }
 
   let spec: unknown;
+  let model = resolveModel(undefined);
 
   try {
     const body = await request.json();
     spec = body.spec;
+    model = resolveModel(body.model);
   } catch {
     return NextResponse.json(
       { error: "Invalid request body. Expected JSON with a 'spec' field." },
@@ -101,9 +104,15 @@ export async function POST(request: NextRequest) {
     async start(controller) {
       try {
         const stream = anthropic.messages.stream({
-          model: "claude-sonnet-4-6",
+          model,
           max_tokens: 16000,
-          system: systemPrompt,
+          system: [
+            {
+              type: "text",
+              text: systemPrompt,
+              cache_control: { type: "ephemeral" },
+            },
+          ],
           messages: [
             {
               role: "user",

@@ -27,6 +27,10 @@ A partir de la spec, genera un backlog jerárquico:
 
 Exportable a **GitHub Issues**, **Notion**, **Jira** o **ClickUp**.
 
+### Modelo seleccionable
+
+El usuario elige el modelo de Claude para generar: **Sonnet 4.6** (rápido, por defecto) o **Opus 4.8** (más capaz). La selección se valida contra una whitelist en el servidor (`lib/models.ts`), y el system prompt usa **prompt caching** (`cache_control`) para reducir el costo en tokens de generaciones repetidas.
+
 ---
 
 ## Stack
@@ -252,6 +256,7 @@ SpecForgeIA/
 │       └── LanguageSelector.tsx
 ├── lib/
 │   ├── anthropic.ts                      — Cliente Anthropic SDK
+│   ├── models.ts                         — Whitelist de modelos Claude + resolveModel
 │   ├── validate-spec.ts                  — Validación de estructura de spec
 │   ├── rate-limiter.ts                   — Rate limiter por usuario (Supabase, RPC check_rate_limit)
 │   ├── spec-history-db.ts                — CRUD specs en Supabase (6 funciones)

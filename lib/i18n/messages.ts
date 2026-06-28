@@ -62,6 +62,8 @@ export type Messages = {
     errorServer: string;
     exampleIdeasLabel: string;
     exampleIdeas: { label: string; text: string }[];
+    modelLabel: string;
+    modelTiers: { fast: string; powerful: string };
   };
   history: {
     title: string;
@@ -222,6 +224,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
           text: "A project management tool for small teams to create tasks, assign them to members, set deadlines, and visualize progress with a Kanban board.",
         },
       ],
+      modelLabel: "AI model",
+      modelTiers: { fast: "Fast", powerful: "Most capable" },
     },
     history: {
       title: "Spec History",
@@ -382,6 +386,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
           text: "Una herramienta de gestión de proyectos para equipos pequeños que permite crear tareas, asignarlas a miembros, establecer fechas límite y visualizar el progreso con un tablero Kanban.",
         },
       ],
+      modelLabel: "Modelo de IA",
+      modelTiers: { fast: "Rápido", powerful: "Más capaz" },
     },
     history: {
       title: "Historial de specs",
