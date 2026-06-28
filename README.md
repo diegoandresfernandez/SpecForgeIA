@@ -280,6 +280,7 @@ SpecForgeIA/
 │       ├── generate-backlog/route.ts     — POST: genera backlog vía Claude
 │       └── user-locale/route.ts          — POST: persiste idioma preferido
 ├── components/
+│   ├── GeneratorClient.tsx              — UI del generador (cliente); recibe isAdmin del server
 │   ├── SpecForm.tsx                      — Formulario de entrada con chips de ejemplo
 │   ├── SpecOutput.tsx                    — Visor de spec + exportar MD/PDF
 │   ├── SpecHistoryPanel.tsx              — Panel de historial de specs
