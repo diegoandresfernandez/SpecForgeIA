@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <style>
+    .sq { fill: #2B2620; }
+    .s  { fill: #FAF6EF; }
+    @media (prefers-color-scheme: dark) {
+      .sq { fill: #F2EADD; }
+      .s  { fill: #1F1B16; }
+    }
+  </style>
+  <rect class="sq" x="1" y="1" width="30" height="30" rx="7" />
+  <text
+    class="s"
+    x="16"
+    y="16.5"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-style="italic"
+    font-weight="600"
+    font-size="21"
+    text-anchor="middle"
+    dominant-baseline="central"
+  >S</text>
+</svg>
