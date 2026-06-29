@@ -174,22 +174,26 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       subtitle:
         "Convert any product idea into a complete technical specification in minutes.",
       benefit1Title: "Ready in minutes",
-      benefit1Desc: "From idea to complete technical spec without hours of documentation.",
+      benefit1Desc:
+        "From idea to complete technical spec without hours of documentation.",
       benefit2Title: "Structure ready for devs",
-      benefit2Desc: "Generate features, architecture, acceptance criteria, and API flows.",
+      benefit2Desc:
+        "Generate features, architecture, acceptance criteria, and API flows.",
       benefit3Title: "Private history",
       benefit3Desc:
         "All your specs are saved securely and synced across devices.",
       ctaSignIn: "Sign in",
       ctaSignUp: "Create account",
-      ctaHint: "No card required · Unlimited specs · Export to .md and .pdf",
+      ctaHint:
+        "Connect your API key · Unlimited specs · Export to .md and .pdf",
     },
     generator: {
       title: "Describe your idea",
       subtitle:
         "Convert any product idea into a complete technical specification in minutes.",
       emptyTitle: "Your specification will appear here",
-      emptyHint: "Describe your idea above and generate a complete technical spec.",
+      emptyHint:
+        "Describe your idea above and generate a complete technical spec.",
     },
     specForm: {
       label: "Product description",
@@ -272,7 +276,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
     backlog: {
       generateBtn: "Generate backlog",
       generating: "Generating backlog...",
-      generatingSubtitle: "We're building your backlog, this may take a few seconds.",
+      generatingSubtitle:
+        "We're building your backlog, this may take a few seconds.",
       title: "Executable Backlog",
       edit: "Edit backlog",
       epic: "Epic",
@@ -293,7 +298,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       },
     },
     apiErrors: {
-      rateLimit: "You generated too many specs. Please wait a moment and try again.",
+      rateLimit:
+        "You generated too many specs. Please wait a moment and try again.",
       tooLongTemplate:
         "Description cannot exceed {{max}} characters (current: {{current}}).",
     },
@@ -335,7 +341,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       subtitle:
         "Convierte cualquier idea de producto en una especificación técnica completa en minutos.",
       benefit1Title: "Listo en minutos",
-      benefit1Desc: "De idea a spec técnica completa sin horas de documentación.",
+      benefit1Desc:
+        "De idea a spec técnica completa sin horas de documentación.",
       benefit2Title: "Estructura lista para devs",
       benefit2Desc:
         "Genera funcionalidades, arquitectura, criterios de aceptación y flujos de API.",
@@ -344,14 +351,15 @@ export const MESSAGES: Record<AppLocale, Messages> = {
         "Tus specs se guardan de forma segura y se sincronizan entre dispositivos.",
       ctaSignIn: "Iniciar sesión",
       ctaSignUp: "Crear cuenta",
-      ctaHint: "Sin tarjeta · Specs ilimitadas · Exporta a .md y .pdf",
+      ctaHint: "Conecta tu API key · Specs ilimitadas · Exporta a .md y .pdf",
     },
     generator: {
       title: "Describe tu idea",
       subtitle:
         "Convierte cualquier idea de producto en una especificación técnica completa en minutos.",
       emptyTitle: "Tu especificación aparecerá aquí",
-      emptyHint: "Describe tu idea arriba y genera una especificación técnica completa.",
+      emptyHint:
+        "Describe tu idea arriba y genera una especificación técnica completa.",
     },
     specForm: {
       label: "Descripción del producto",
@@ -362,7 +370,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       helperLoading:
         "Claude está analizando tu idea y construyendo la spec. Esto puede tardar unos segundos...",
       errorUnexpected: "Ocurrió un error inesperado. Intenta nuevamente.",
-      errorConnectionLost: "La conexión se interrumpió. Por favor, intenta de nuevo.",
+      errorConnectionLost:
+        "La conexión se interrumpió. Por favor, intenta de nuevo.",
       errorGenerationFailed:
         "No se pudo generar la especificación. Por favor, intenta de nuevo.",
       errorServer:
@@ -434,7 +443,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
     backlog: {
       generateBtn: "Generar backlog",
       generating: "Generando backlog...",
-      generatingSubtitle: "Estamos trabajando en tu backlog, esto puede tomar unos segundos.",
+      generatingSubtitle:
+        "Estamos trabajando en tu backlog, esto puede tomar unos segundos.",
       title: "Backlog Ejecutable",
       edit: "Editar backlog",
       epic: "Épica",
@@ -446,7 +456,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       copyGitHub: "GitHub",
       copyClickUp: "ClickUp",
       copied: "¡Copiado!",
-      errorFailed: "No se pudo generar el backlog. Por favor, intenta de nuevo.",
+      errorFailed:
+        "No se pudo generar el backlog. Por favor, intenta de nuevo.",
       taskTypes: {
         frontend: "Frontend",
         backend: "Backend",
