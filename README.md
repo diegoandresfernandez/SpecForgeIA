@@ -354,10 +354,32 @@ El proyecto sigue **Semantic Versioning**. Cada commit+push incluye un bump de v
 
 1. Sube el proyecto a GitHub
 2. Importa el repo en [vercel.com](https://vercel.com)
-3. Añade variables de entorno: `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (y `SUPABASE_SERVICE_ROLE_KEY` + `ADMIN_EMAILS` si usás `/admin/metrics`)
+3. Añade variables de entorno **en el environment correcto** (Production / Preview): `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (y `SUPABASE_SERVICE_ROLE_KEY` + `ADMIN_EMAILS` para `/admin/metrics`)
 4. Vercel detecta Next.js automáticamente — clic en Deploy
 
-Cada push a `main` dispara un nuevo deploy automáticamente.
+### Estrategia de ramas y entornos
+
+```
+feature/*  ──PR──▶  develop  ──PR──▶  main
+   │                  │                 │
+ Preview           Preview          Production
+```
+
+- **Production Branch = `main`** (Vercel → Settings → Git → Production Branch). Cada merge a `main` despliega a **Producción** automáticamente.
+- `develop` y las ramas `feature/*` generan despliegues **Preview** (URL única por rama/PR).
+- Flujo: `feature/*` → PR → `develop` (Preview para testear) → PR `develop` → `main` (Producción).
+
+### CI (gate antes de mergear)
+
+`.github/workflows/ci.yml` corre en cada PR a `develop` y `main`: `npm run lint`, `npm test` y `npm run build`.
+
+Para que un merge roto **no** llegue a producción, activá **branch protection** en `main`:
+
+1. GitHub → Settings → Branches → Add branch ruleset (o rule) para `main`
+2. Activá **Require status checks to pass before merging** y seleccioná el check **`verify`**
+3. (Opcional) **Require a pull request before merging** para forzar el flujo vía PR
+
+Con eso, `main` solo acepta merges con CI en verde, y Vercel solo despliega a prod código que pasó lint + tests + build.
 
 ---
 

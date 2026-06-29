@@ -1,0 +1,35 @@
+name: CI
+
+# Gates merges into develop and main: lint, unit tests, and a production build
+# must pass. Pair with branch protection on `main` (and optionally `develop`)
+# requiring the "verify" check — see README → Deploy.
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm test
+
+      - run: npm run build
+        env:
+          # Placeholder values — the build only needs these present to compile;
+          # it never connects. Real secrets live in Vercel's env settings.
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+          ANTHROPIC_API_KEY: placeholder
+          SUPABASE_SERVICE_ROLE_KEY: placeholder
+          ADMIN_EMAILS: ci@example.com
