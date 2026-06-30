@@ -118,6 +118,7 @@ TESTING.md
 - No external state management library — React `useState`/`useReducer` is sufficient
 - Use Supabase server-side functions (`'use server'`) for all database operations
 - All new API routes must call `checkRateLimit(supabase, user.id)` from `lib/rate-limiter.ts` (after verifying the session) before processing
+- Every new feature must ship with a spec in `specs/` — create `specs/Feature<Name>.md` (style: Qué hace / Por qué / Criterios de aceptación / No incluye / Decisiones clave), or update the existing spec if the feature already has one. Changing the behavior of something that already has a spec means updating that spec too. Keep `specs/project-spec.md` current as the overall picture. `specs/` is living documentation, not a frozen seed.
 
 ## Environment Variables
 
