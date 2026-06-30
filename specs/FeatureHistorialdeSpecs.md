@@ -1,103 +1,67 @@
-# Feature: Historial de Specs (localStorage)
+# Feature: Historial de Specs (Supabase)
 
 ## Objetivo
 
-Persistir cada spec generada en localStorage para que el usuario pueda recuperar specs anteriores sin regenerarlas.
+Persistir cada spec generada **por usuario** en Supabase (no en localStorage) para que el usuario pueda recuperar, renombrar, editar y borrar specs anteriores desde cualquier dispositivo, con aislamiento por RLS.
+
+> Nota histórica: la primera versión usaba localStorage anónimo por device (`lib/spec-history.ts`, aún presente como legacy). Al sumar auth con Supabase, el historial pasó a la base de datos por usuario.
 
 ---
 
-## 1. Esquema de datos en localStorage
+## 1. Almacenamiento — tabla `spec_history`
 
-**Clave:** `"spec-history"`
-**Valor:** Array JSON de `SpecEntry[]`
-
-```typescript
-interface SpecEntry {
-  id: string;          // crypto.randomUUID()
-  projectName: string; // Primeros ~60 chars de spec.vision (truncado + "...")
-  createdAt: string;   // ISO 8601, ej: "2026-04-02T15:30:00.000Z"
-  spec: Spec;          // El objeto Spec completo tal como llega de la API
-}
+```sql
+create table spec_history (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  project_name text not null,
+  spec_json jsonb not null,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+alter table spec_history enable row level security;
+-- Políticas: select/insert/update/delete restringidas a auth.uid() = user_id
 ```
 
-- `projectName` se deriva automáticamente de `spec.vision` al guardar.
-- Límite: **20 entradas** (FIFO — se descarta la más antigua si se supera).
+`project_name` se deriva de `spec.vision` al guardar. RLS garantiza que cada usuario solo ve/edita lo suyo.
 
 ---
 
-## 2. Funciones de acceso — `lib/spec-history.ts`
+## 2. Funciones de acceso — `lib/spec-history-db.ts` (`"use server"`)
 
-| Función | Firma | Descripción |
-|---|---|---|
-| `saveSpec` | `(spec: Spec) => SpecEntry` | Crea entrada, prepend al array, aplica límite de 20, persiste. Devuelve la entrada creada. |
-| `listSpecs` | `() => SpecEntry[]` | Lee y parsea localStorage. Devuelve `[]` si vacío o corrupto. |
-| `getSpec` | `(id: string) => SpecEntry \| null` | Busca por id. |
-| `renameSpec` | `(id: string, name: string) => void` | Muta `projectName` y persiste. |
-| `deleteSpec` | `(id: string) => void` | Filtra la entrada y persiste. |
+| Función | Descripción |
+|---|---|
+| `saveSpecDB(spec)` | Inserta una nueva spec del usuario actual. Devuelve la entrada creada. |
+| `listSpecsDB()` | Lista las specs del usuario (orden reciente). |
+| `getSpecDB(id)` | Obtiene una spec por id. |
+| `renameSpecDB(id, name)` | Renombra `project_name`. |
+| `updateSpecDB(id, spec)` | Actualiza el `spec_json` (edición inline). |
+| `deleteSpecDB(id)` | Borra la entrada. |
 
-Todas las funciones verifican `typeof window !== 'undefined'` (SSR-safe).
+Son **server actions** (`"use server"`): la verificación de usuario y RLS ocurre server-side.
 
 ---
 
 ## 3. Punto de guardado
 
-En `page.tsx`, dentro de `handleResult(s: Spec)`, justo antes de `setSpec(s)`:
-
-```
-handleResult(s) {
-  const entry = saveSpec(s)      // nuevo
-  setCurrentSpecId(entry.id)     // nuevo
-  setSpec(s)
-  setIsStreaming(false)
-}
-```
-
-No se guarda durante el streaming (la spec no está validada hasta que `handleResult` es llamado).
+En `GeneratorClient.tsx`, dentro de `handleResult(spec)`: se llama `saveSpecDB(spec)`, se guarda el `id` devuelto como `currentSpecId`, se refresca el historial y se muestra la spec. No se guarda durante el streaming (la spec se valida recién al terminar).
 
 ---
 
-## 4. Nuevo componente: `SpecHistoryPanel`
+## 4. Componente: `SpecHistoryPanel`
 
-**Archivo:** `components/SpecHistoryPanel.tsx`
+`components/SpecHistoryPanel.tsx` — panel lateral colapsable que carga el historial **async** con `listSpecsDB()` al montar y cuando cambia `refreshKey`. Muestra nombre, fecha relativa y borrar; resalta la entrada `currentId`; tiene estado vacío y de carga.
 
-**Props:**
-```typescript
-interface SpecHistoryPanelProps {
-  currentId: string | null;
-  refreshKey: number;
-  onSelect: (entry: SpecEntry) => void;
-  onDelete: (id: string) => void;
-}
-```
-
-**Comportamiento:**
-- Lee historial con `listSpecs()` al montar y cuando `refreshKey` cambia.
-- Panel lateral izquierdo colapsable (~260px).
-- Cada entrada muestra: nombre del proyecto, fecha relativa, botón de eliminar.
-- Resalta con borde la entrada con `id === currentId`.
-- Estado vacío si no hay entradas.
+Props: `{ currentId, refreshKey, onSelect, onDelete }`.
 
 ---
 
-## 5. Componentes modificados
+## 5. Restauración de estado
 
-| Componente | Cambios |
-|---|---|
-| `app/page.tsx` | Añade estado `currentSpecId` y `historyRefresh`. Llama `saveSpec` en `handleResult`. Añade handlers `handleSelectHistory` y `handleDeleteHistory`. Añade `SpecHistoryPanel` al layout. |
-| `app/layout.tsx` | Sin cambios (el layout flex se gestiona en `page.tsx`). |
-
-`SpecOutput`, `SpecForm`, `SpecSkeleton` y `lib/*` **no se modifican**.
+`handleSelectHistory(entry)` setea `spec = entry.spec_json` y `currentSpecId = entry.id`. Los botones de export (MD/PDF) y la generación de backlog operan sobre `spec` en runtime, así que restaurar la entrada restaura exactamente lo exportable.
 
 ---
 
-## 6. Garantía de restauración de estado
+## 6. Relación con el backlog
 
-```
-handleSelectHistory(entry: SpecEntry) {
-  setSpec(entry.spec)        // mismo objeto Spec original
-  setCurrentSpecId(entry.id)
-  setIsStreaming(false)      // garantiza que SpecOutput se muestra
-}
-```
-
-Los botones de exportar (`ExportButton`, `ExportPDFButton`, `CopyButton`) leen `spec` directamente en tiempo de ejecución — restaurar `spec` restaura exactamente lo que exportarían.
+El backlog generado desde una spec se liga a ella por `spec_id` en `backlog_history` (ver `FeatureBacklog.md`).
