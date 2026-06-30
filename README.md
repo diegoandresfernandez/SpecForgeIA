@@ -304,7 +304,7 @@ SpecForgeIA/
 │   ├── backlog-types.ts                  — Tipos Backlog/Epic/Story/Task
 │   ├── backlog-export.ts                 — Export a GitHub/Notion/Jira/ClickUp
 │   ├── markdown-export.ts                — Spec → Markdown
-│   ├── pdf-export.ts                     — Spec → PDF
+│   ├── pdf-export.ts                     — Spec → PDF (window.print + @media print)
 │   ├── i18n/
 │   │   ├── config.ts                     — Configuración de locales
 │   │   └── messages.ts                   — Diccionario EN/ES

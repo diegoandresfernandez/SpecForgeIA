@@ -69,7 +69,7 @@ lib/
   stream-error.ts                     # ERROR_MARKER + closeStreamWithError (streaming error signalling)
   rate-limiter.ts                     # Supabase-backed per-user rate limiter (check_rate_limit RPC)
   markdown-export.ts                  # Spec → Markdown string
-  pdf-export.ts                       # Spec → PDF (browser, uses jsPDF)
+  pdf-export.ts                       # Spec → PDF (browser, via window.print() + @media print — no external lib)
   spec-history-db.ts                  # Server actions: saveSpecDB, listSpecsDB,
                                       #   getSpecDB, renameSpecDB, updateSpecDB, deleteSpecDB
   spec-history.ts                     # Legacy localStorage history (superseded by DB)
