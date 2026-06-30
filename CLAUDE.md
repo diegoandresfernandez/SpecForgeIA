@@ -20,24 +20,19 @@ AI Spec Forge converts any product idea into a complete technical specification 
 - **All code written in English**: variable names, comments, functions, files
 - **Spec generation**: Always produces the same 6-section structure (vision, users, features, flows, architecture, requirements)
 - **Backlog generation**: Always produces epics → stories → tasks structure, linked to a spec by `spec_id`
-- **i18n**: Routes are locale-prefixed (`/en/...`, `/es/...`). Active locales: `en`, `es`. Handled in `proxy.ts`.
+- **i18n**: locale **routing is currently disabled** — routes are flat (no `/en`, `/es` prefix); `proxy.ts` redirects any legacy locale-prefixed URL back to the unprefixed route. Content language (`en`/`es`) is still resolved from the `lang_pref` cookie in the root `app/layout.tsx` (sets `<html lang>` + `I18nProvider`). `app/_locale/` holds the old locale-prefixed pages and is **dormant** (not served).
 - **Rate limiting**: API routes are protected by `lib/rate-limiter.ts` (Supabase-backed, per authenticated user)
 
 ## Project Structure
 
 ```
-app/
-  layout.tsx                          # Root layout (sets HTML lang from cookie)
-  page.tsx                            # Legacy redirect → /{locale}
-  generator/page.tsx                  # Legacy redirect → /{locale}/generator
-  sign-in/[[...sign-in]]/page.tsx     # Legacy redirect
-  sign-up/[[...sign-up]]/page.tsx     # Legacy redirect
-  _locale/                            # Locale-aware pages (served at /[locale]/...)
-    layout.tsx                        # I18nProvider wrapper
-    page.tsx                          # Landing / home
-    generator/page.tsx                # Spec + Backlog generation interface (private)
-    sign-in/[[...sign-in]]/page.tsx
-    sign-up/[[...sign-up]]/page.tsx
+app/                                  # Active routes are flat (i18n routing disabled)
+  layout.tsx                          # Root layout: sets <html lang> + I18nProvider from lang_pref cookie
+  page.tsx                            # Landing / home (public, server component)
+  generator/page.tsx                  # Generator (server wrapper: resolves isAdmin → GeneratorClient)
+  sign-in/[[...sign-in]]/page.tsx     # Email/password login
+  sign-up/[[...sign-up]]/page.tsx     # Email/password registration
+  _locale/                            # DORMANT — old locale-prefixed pages, not served (i18n routing off)
   admin/
     metrics/page.tsx                  # Observability dashboard (admin-only, server component)
   api/
@@ -111,7 +106,7 @@ TESTING.md
 ## Development Guidelines
 
 - Use the App Router (`app/` directory), not the Pages Router
-- Locale-aware pages live under `app/_locale/` and are aliased to `/[locale]/` via `next.config.ts`
+- Active pages live directly under `app/` with flat (unprefixed) routes — i18n routing is disabled. Don't edit `app/_locale/` for changes that must ship; it's dormant. Content language comes from the `lang_pref` cookie, not the URL.
 - Keep API routes thin — move business logic into `lib/`
 - Use Tailwind utility classes for all styling; avoid custom CSS files
 - Model is user-selectable from a server-validated whitelist in `lib/models.ts` (default `claude-sonnet-4-6`, `claude-opus-4-8` available); API routes call `resolveModel(body.model)` so a client can never request an off-list model
@@ -297,14 +292,21 @@ Every commit+push must include a version bump in `package.json` using **Semantic
 
 Flow: make the main commit → edit `"version"` in `package.json` → add a second commit `chore: bump version to X.X.X` → push both together.
 
+## CI / Deploy
+
+- **CI**: `.github/workflows/ci.yml` runs on every PR to `develop` and `main` — `npm run lint`, `npm test`, `npm run build` (build uses placeholder env vars; it only needs them to compile). The job is named `verify`.
+- **Branch / environment strategy**: `feature/*` → PR → `develop` (Vercel Preview) → PR `develop` → `main` (Vercel Production). Vercel's Production Branch is `main`; every merge to `main` auto-deploys to prod.
+- **Branch protection** on `main` should require the `verify` check so a failing build/test never reaches production. See README → Deploy.
+- `eslint.config.mjs` ignores generated/vendored dirs (`.next`, `coverage`, `design_handoff_atelier_redesign`) so `npm run lint` stays meaningful in CI.
+
 ## Auth Flow
 
-1. Unauthenticated users → redirected to `/{locale}/sign-in` by `proxy.ts`
-2. `/{locale}/sign-in` and `/{locale}/sign-up` are public routes
-3. Authenticated users → redirected to `/{locale}/generator` from `/{locale}`
+1. Unauthenticated users → redirected to `/sign-in` by `proxy.ts`
+2. `/sign-in` and `/sign-up` are public routes (so is `/`)
+3. Authenticated users → redirected to `/generator` from `/`
 4. All other routes require active session (`proxy.ts` + protected pages)
 5. API endpoints verify `user` from Supabase session before processing
-6. Logout → clears session, redirects to `/{locale}/sign-in`
+6. Logout → clears session, redirects to `/sign-in`
 
 ## Spec History
 

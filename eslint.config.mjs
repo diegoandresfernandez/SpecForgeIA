@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored design handoff artifact — not project source.
+    "design_handoff_atelier_redesign/**",
+    // Generated test-coverage report.
+    "coverage/**",
   ]),
 ]);
 

@@ -251,12 +251,13 @@ Las respuestas de Claude se transmiten en streaming para que el usuario vea el c
 
 ## Idiomas
 
-La aplicación está internacionalizada con locale en la URL:
+El **routing por locale está desactivado**: las rutas son planas (`/`, `/generator`, …), sin prefijo `/en` ni `/es`. El idioma del **contenido** igual se resuelve por cookie:
 
-- Locales activos: `en` y `es`
-- Rutas: `/en/generator`, `/es/generator`, etc.
-- El selector de idioma persiste la preferencia en cookie y en Supabase (`user_metadata.locale`)
-- Las rutas legacy (`/`, `/generator`, `/sign-in`) redirigen automáticamente a la versión localizada
+- Locales de contenido: `en` y `es`
+- El idioma sale de la cookie `lang_pref`, leída en el layout raíz (`app/layout.tsx` → `<html lang>` + `I18nProvider`). No depende de la URL.
+- El selector de idioma persiste la preferencia en cookie y en Supabase (`user_metadata.locale`) vía `/api/user-locale`
+- `proxy.ts` redirige cualquier URL con prefijo de locale (`/en/...`, `/es/...`) a la ruta sin prefijo
+- `app/_locale/` contiene las viejas páginas con prefijo de locale y está **dormido** (no se sirve)
 
 ---
 
@@ -264,17 +265,13 @@ La aplicación está internacionalizada con locale en la URL:
 
 ```
 SpecForgeIA/
-├── app/
-│   ├── layout.tsx                        — Layout raíz (lang del HTML)
-│   ├── page.tsx                          — Redirección → /{locale}
-│   ├── generator/page.tsx                — Redirección → /{locale}/generator
-│   ├── sign-in/ / sign-up/               — Redirecciones legacy
+├── app/                                  # Rutas activas planas (routing i18n desactivado)
+│   ├── layout.tsx                        — Layout raíz: <html lang> + I18nProvider desde cookie lang_pref
+│   ├── page.tsx                          — Landing / home (pública)
+│   ├── generator/page.tsx                — Generador (server wrapper: resuelve isAdmin → GeneratorClient)
+│   ├── sign-in/ / sign-up/               — Login / registro (email+password)
 │   ├── admin/metrics/page.tsx            — Dashboard de observabilidad (solo admin)
-│   ├── _locale/                          — Páginas con i18n
-│   │   ├── layout.tsx                    — I18nProvider
-│   │   ├── page.tsx                      — Home
-│   │   ├── generator/page.tsx            — Generador (privado)
-│   │   └── sign-in/ / sign-up/
+│   ├── _locale/                          — DORMIDO: viejas páginas con prefijo de locale, no se sirven
 │   └── api/
 │       ├── generate-spec/route.ts        — POST: genera spec vía Claude
 │       ├── generate-backlog/route.ts     — POST: genera backlog vía Claude
@@ -316,7 +313,7 @@ SpecForgeIA/
 │       ├── admin.ts                       — Cliente service-role (server-only)
 │       ├── middleware.ts
 │       └── env.ts
-├── proxy.ts                              — Auth + routing i18n (middleware)
+├── proxy.ts                              — Middleware: refresca sesión + protección de auth (redirige prefijos de locale a rutas planas)
 ├── __tests__/                            — Tests unitarios (Vitest, 148 tests)
 ├── e2e/                                  — Smoke tests (Playwright)
 └── CLAUDE.md                             — Contexto del proyecto para Claude Code
@@ -354,19 +351,41 @@ El proyecto sigue **Semantic Versioning**. Cada commit+push incluye un bump de v
 
 1. Sube el proyecto a GitHub
 2. Importa el repo en [vercel.com](https://vercel.com)
-3. Añade variables de entorno: `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (y `SUPABASE_SERVICE_ROLE_KEY` + `ADMIN_EMAILS` si usás `/admin/metrics`)
+3. Añade variables de entorno **en el environment correcto** (Production / Preview): `ANTHROPIC_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (y `SUPABASE_SERVICE_ROLE_KEY` + `ADMIN_EMAILS` para `/admin/metrics`)
 4. Vercel detecta Next.js automáticamente — clic en Deploy
 
-Cada push a `main` dispara un nuevo deploy automáticamente.
+### Estrategia de ramas y entornos
+
+```
+feature/*  ──PR──▶  develop  ──PR──▶  main
+   │                  │                 │
+ Preview           Preview          Production
+```
+
+- **Production Branch = `main`** (Vercel → Settings → Git → Production Branch). Cada merge a `main` despliega a **Producción** automáticamente.
+- `develop` y las ramas `feature/*` generan despliegues **Preview** (URL única por rama/PR).
+- Flujo: `feature/*` → PR → `develop` (Preview para testear) → PR `develop` → `main` (Producción).
+
+### CI (gate antes de mergear)
+
+`.github/workflows/ci.yml` corre en cada PR a `develop` y `main`: `npm run lint`, `npm test` y `npm run build`.
+
+Para que un merge roto **no** llegue a producción, activá **branch protection** en `main`:
+
+1. GitHub → Settings → Branches → Add branch ruleset (o rule) para `main`
+2. Activá **Require status checks to pass before merging** y seleccioná el check **`verify`**
+3. (Opcional) **Require a pull request before merging** para forzar el flujo vía PR
+
+Con eso, `main` solo acepta merges con CI en verde, y Vercel solo despliega a prod código que pasó lint + tests + build.
 
 ---
 
 ## Flujo de autenticación
 
-1. Usuario no autenticado → redirigido a `/{locale}/sign-in` por `proxy.ts`
-2. Puede crear cuenta en `/{locale}/sign-up` o iniciar sesión con email/password
-3. Al autenticarse → redirigido a `/{locale}/generator`
-4. `proxy.ts` protege todas las rutas privadas y conserva el locale
+1. Usuario no autenticado → redirigido a `/sign-in` por `proxy.ts`
+2. Puede crear cuenta en `/sign-up` o iniciar sesión con email/password
+3. Al autenticarse → redirigido a `/generator` desde `/`
+4. `proxy.ts` protege todas las rutas privadas (refresca la sesión de Supabase)
 5. Las APIs verifican sesión antes de procesar cualquier petición
 6. Historial guardado por usuario en Supabase (RLS aplicado)
 
