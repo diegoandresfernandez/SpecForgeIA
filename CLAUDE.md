@@ -326,7 +326,7 @@ Flow: make the main commit → edit `"version"` in `package.json` → add a seco
 ## Observability
 
 - Every spec/backlog generation is logged to the `generation_events` table via `recordGeneration` (`lib/generation-metrics.ts`) — metadata only, never user content
-- `/admin/metrics` renders the dashboard (volume, cost, error rate, latency, cache hit rate, model adoption), aggregated over the last 30 days
+- `/admin/metrics` renders the dashboard (volume, cost, error rate, latency, cache hit rate, model adoption), aggregated over the last 30 days. It's localized (resolves locale from the `lang_pref` cookie server-side, strings under `messages.metrics`) and theme-aware (includes `ThemeToggle` + `LanguageSelector`)
 - Access is gated by `isAdminEmail` (`lib/admin.ts`, `ADMIN_EMAILS` allowlist); non-admins are redirected to `/generator`
 - `/generator` is a server component that resolves `isAdmin` server-side and passes it to `GeneratorClient`, which shows a "Metrics" nav link only for admins (so `ADMIN_EMAILS` never reaches the client)
 - The page reads `generation_events` with the service-role client (`lib/supabase/admin.ts`) since the table has no client-facing select policy; aggregation lives in `computeGenerationMetrics` (`lib/generation-metrics-db.ts`)
