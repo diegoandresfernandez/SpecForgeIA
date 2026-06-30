@@ -297,6 +297,13 @@ Every commit+push must include a version bump in `package.json` using **Semantic
 
 Flow: make the main commit → edit `"version"` in `package.json` → add a second commit `chore: bump version to X.X.X` → push both together.
 
+## CI / Deploy
+
+- **CI**: `.github/workflows/ci.yml` runs on every PR to `develop` and `main` — `npm run lint`, `npm test`, `npm run build` (build uses placeholder env vars; it only needs them to compile). The job is named `verify`.
+- **Branch / environment strategy**: `feature/*` → PR → `develop` (Vercel Preview) → PR `develop` → `main` (Vercel Production). Vercel's Production Branch is `main`; every merge to `main` auto-deploys to prod.
+- **Branch protection** on `main` should require the `verify` check so a failing build/test never reaches production. See README → Deploy.
+- `eslint.config.mjs` ignores generated/vendored dirs (`.next`, `coverage`, `design_handoff_atelier_redesign`) so `npm run lint` stays meaningful in CI.
+
 ## Auth Flow
 
 1. Unauthenticated users → redirected to `/{locale}/sign-in` by `proxy.ts`
