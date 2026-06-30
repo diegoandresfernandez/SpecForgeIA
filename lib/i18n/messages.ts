@@ -134,6 +134,29 @@ export type Messages = {
     rateLimit: string;
     tooLongTemplate: string;
   };
+  metrics: {
+    navTitle: string;
+    back: string;
+    title: string;
+    rangeNote: string;
+    generations: string;
+    errorRate: string;
+    errorsCount: string;
+    estCost: string;
+    estCostHint: string;
+    avgLatency: string;
+    cacheHitRate: string;
+    cacheHitHint: string;
+    byModel: string;
+    modelCol: string;
+    generationsCol: string;
+    costCol: string;
+    byKind: string;
+    dailyVolume: string;
+    noData: string;
+    loadFailed: string;
+    loadFailedHint: string;
+  };
 };
 
 export const MESSAGES: Record<AppLocale, Messages> = {
@@ -303,6 +326,30 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       tooLongTemplate:
         "Description cannot exceed {{max}} characters (current: {{current}}).",
     },
+    metrics: {
+      navTitle: "AI Spec Forge — Metrics",
+      back: "Back to generator",
+      title: "Generation metrics",
+      rangeNote: "last {{days}} days",
+      generations: "Generations",
+      errorRate: "Error rate",
+      errorsCount: "{{n}} errors",
+      estCost: "Est. cost",
+      estCostHint: "USD, estimated",
+      avgLatency: "Avg latency",
+      cacheHitRate: "Cache hit rate",
+      cacheHitHint: "of successful gens",
+      byModel: "By model",
+      modelCol: "Model",
+      generationsCol: "Generations",
+      costCol: "Est. cost",
+      byKind: "By kind",
+      dailyVolume: "Daily volume (last {{days}} days)",
+      noData: "No data",
+      loadFailed: "Couldn't load metrics.",
+      loadFailedHint:
+        "Ensure SUPABASE_SERVICE_ROLE_KEY is set and the generation_events table exists.",
+    },
   },
   es: {
     languageName: "Español",
@@ -470,6 +517,30 @@ export const MESSAGES: Record<AppLocale, Messages> = {
         "Has generado demasiadas especificaciones. Espera un momento e inténtalo de nuevo.",
       tooLongTemplate:
         "La descripción no puede superar los {{max}} caracteres (actual: {{current}}).",
+    },
+    metrics: {
+      navTitle: "AI Spec Forge — Métricas",
+      back: "Volver al generador",
+      title: "Métricas de generación",
+      rangeNote: "últimos {{days}} días",
+      generations: "Generaciones",
+      errorRate: "Tasa de error",
+      errorsCount: "{{n}} errores",
+      estCost: "Costo est.",
+      estCostHint: "USD, estimado",
+      avgLatency: "Latencia prom.",
+      cacheHitRate: "Tasa de cache hit",
+      cacheHitHint: "de generaciones exitosas",
+      byModel: "Por modelo",
+      modelCol: "Modelo",
+      generationsCol: "Generaciones",
+      costCol: "Costo est.",
+      byKind: "Por tipo",
+      dailyVolume: "Volumen diario (últimos {{days}} días)",
+      noData: "Sin datos",
+      loadFailed: "No se pudieron cargar las métricas.",
+      loadFailedHint:
+        "Asegurate de que SUPABASE_SERVICE_ROLE_KEY esté configurada y exista la tabla generation_events.",
     },
   },
 };
